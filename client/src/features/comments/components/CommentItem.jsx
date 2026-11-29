@@ -3,6 +3,7 @@ import Avatar from '../../../shared/ui/Avatar';
 import { parseApiError } from '../../../shared/api/errors';
 import { assetUrl } from '../../../shared/utils/assetUrl';
 import { useDeleteCommentMutation, useEditCommentMutation } from '../api/commentApi';
+import { splitMentions } from '../utils';
 import CommentForm from './CommentForm';
 
 const timeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
@@ -10,7 +11,8 @@ const timeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeS
 const linkButton = 'text-xs text-dash-muted hover:text-dash-text disabled:opacity-50';
 
 // One comment: its author and time, with Edit / Delete only when the server says the caller may.
-export default function CommentItem({ comment, taskId }) {
+// `members` is the workspace's member list: for highlighting and editing @mentions.
+export default function CommentItem({ comment, taskId, members = [] }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
@@ -47,16 +49,28 @@ export default function CommentItem({ comment, taskId }) {
               autoFocus
               label="Edit comment"
               initialText={comment.text}
+              initialMentions={comment.mentions ?? []}
+              members={members}
               submitLabel="Save"
               onCancel={() => setEditing(false)}
-              onSubmit={async (text) => {
-                await editComment({ id: comment._id, taskId, text }).unwrap();
+              onSubmit={async (text, mentions) => {
+                await editComment({ id: comment._id, taskId, text, mentions }).unwrap();
                 setEditing(false);
               }}
             />
           </div>
         ) : (
-          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-dash-text">{comment.text}</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-dash-text">
+            {splitMentions(comment.text, comment.mentions ?? [], members).map((part, i) =>
+              part.mention ? (
+                <span key={i} className="rounded bg-dash-teal/10 px-0.5 font-medium text-dash-teal">
+                  {part.text}
+                </span>
+              ) : (
+                <span key={i}>{part.text}</span>
+              )
+            )}
+          </p>
         )}
 
         {!editing && (comment.canEdit || comment.canDelete) && (

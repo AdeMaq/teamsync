@@ -5,13 +5,16 @@ import CommentForm from './CommentForm';
 import CommentItem from './CommentItem';
 
 // One page of the thread. Each page is its own cached query, so any change to the thread (tag) refetches them all.
-function CommentsPage({ taskId, page }) {
+function CommentsPage({ taskId, page, members }) {
   const { data } = useListCommentsQuery({ taskId, page });
-  return (data?.comments ?? []).map((comment) => <CommentItem key={comment._id} comment={comment} taskId={taskId} />);
+  return (data?.comments ?? []).map((comment) => (
+    <CommentItem key={comment._id} comment={comment} taskId={taskId} members={members} />
+  ));
 }
 
 // The conversation on one task, oldest first, with a box to add to it.
-export default function CommentThread({ taskId }) {
+// `members` is the workspace's member list, for @mentions.
+export default function CommentThread({ taskId, members = [] }) {
   const [pages, setPages] = useState(1);
   const { data, isLoading, isError, refetch } = useListCommentsQuery({ taskId, page: 1 });
   const [addComment] = useAddCommentMutation();
@@ -20,8 +23,8 @@ export default function CommentThread({ taskId }) {
   const totalPages = Math.max(1, Math.ceil(total / COMMENTS_PER_PAGE));
   const shown = Math.min(pages, totalPages); // deleting comments can leave fewer pages than were opened
 
-  const handleAdd = async (text) => {
-    await addComment({ taskId, text }).unwrap();
+  const handleAdd = async (text, mentions) => {
+    await addComment({ taskId, text, mentions }).unwrap();
     // The new comment is last: make sure the page it landed on is open.
     setPages(Math.max(1, Math.ceil((total + 1) / COMMENTS_PER_PAGE)));
   };
@@ -48,7 +51,7 @@ export default function CommentThread({ taskId }) {
           ) : (
             <ul className="mb-4 space-y-4">
               {Array.from({ length: shown }, (_, i) => (
-                <CommentsPage key={i + 1} taskId={taskId} page={i + 1} />
+                <CommentsPage key={i + 1} taskId={taskId} page={i + 1} members={members} />
               ))}
             </ul>
           )}
@@ -63,7 +66,7 @@ export default function CommentThread({ taskId }) {
             </button>
           )}
 
-          <CommentForm label="Add a comment" submitLabel="Comment" onSubmit={handleAdd} />
+          <CommentForm label="Add a comment" submitLabel="Comment" members={members} onSubmit={handleAdd} />
         </>
       )}
     </section>

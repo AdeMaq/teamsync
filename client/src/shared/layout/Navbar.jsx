@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
-import { BellIcon, MenuIcon, SearchIcon } from '../ui/icons';
+import { NotificationBell } from '../../features/notifications';
+import { MenuIcon, SearchIcon } from '../ui/icons';
 import { findNavItem } from './navItems';
 
 const iconButton =
@@ -7,7 +8,7 @@ const iconButton =
   'transition-colors hover:border-[#2F3A5C] hover:text-dash-text';
 
 // App top bar: page title + subtitle on the left, search and notifications on the right.
-// The search box and the "4" unread badge are static until search and notifications are built.
+// The search box is static until search is built.
 export default function Navbar({ onMenuClick }) {
   const { pathname } = useLocation();
   const page = findNavItem(pathname);
@@ -40,12 +41,7 @@ export default function Navbar({ onMenuClick }) {
           />
         </label>
 
-        <button type="button" className={`${iconButton} relative w-[34px]`} aria-label="Notifications, 4 unread">
-          <BellIcon size={16} />
-          <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-dash-teal text-[10px] font-bold text-dash-bg">
-            4
-          </span>
-        </button>
+        <NotificationBell />
       </div>
     </header>
   );

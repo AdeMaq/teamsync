@@ -15,13 +15,13 @@ export const commentApi = baseApi.injectEndpoints({
     }),
 
     addComment: build.mutation({
-      query: ({ taskId, text }) => ({ url: `/tasks/${taskId}/comments`, method: 'POST', body: { text } }),
+      query: ({ taskId, text, mentions = [] }) => ({ url: `/tasks/${taskId}/comments`, method: 'POST', body: { text, mentions } }),
       transformResponse: (response) => unwrap(response).comment,
       invalidatesTags: (_result, _error, { taskId }) => [{ type: 'Comments', id: taskId }, 'Dashboard'],
     }),
 
     editComment: build.mutation({
-      query: ({ id, text }) => ({ url: `/comments/${id}`, method: 'PATCH', body: { text } }),
+      query: ({ id, text, mentions }) => ({ url: `/comments/${id}`, method: 'PATCH', body: { text, mentions } }),
       transformResponse: (response) => unwrap(response).comment,
       invalidatesTags: (_result, _error, { taskId }) => [{ type: 'Comments', id: taskId }],
     }),

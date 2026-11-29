@@ -333,5 +333,12 @@ Rules:
 - **Tests:** `tests/integration/notifications.test.js` (20): triggers, self-actions, mention vs comment, excerpts, bad mentions, edits, paging and unread filter, mark read / all, delete, privacy, clean-ups, and a broken notification store not failing task creation. Full server suite: 333 passing, including the task counts, comments and dashboard tests that had not been run before.
 - **Not done:** the notification bell and mention picker (client), real-time push over Socket.IO, invitation notifications (invitees may not have an account yet; they are emailed), a cap on how many notifications one person keeps.
 
+### 2026-11-29 - Notification bell and @mentions (client)
+- **Bell:** `features/notifications` (`api/notificationApi.js`, `components/NotificationBell.jsx`) replaces the static "4" badge in `Navbar.jsx`. The unread count is polled every 30 s (paused while the tab is hidden) until Socket.IO pushes it. The panel shows the newest 20, with "Mark all as read", a delete button per item, and empty/error states; it closes on an outside click or Escape. The sentence ("Olivia mentioned you on *Write the spec*: “…”") is built from `sender`, `type`, `title` and `message`.
+- **Opening a notification** marks it read, switches to its workspace (`selectWorkspace`) and follows its link. New cache tag `Notifications`.
+- **Deep link to a task:** `KanbanBoard` opens the task named in `?task=:taskId` (the notification links). Closing the dialog removes the parameter. A task that no longer exists shows a short notice instead.
+- **@mentions:** typing `@` in a comment box lists matching workspace members (arrows + Enter/Tab to pick, Escape closes the list without closing the dialog). Picking inserts `@Name` and remembers the id. On send, only picked people whose `@Name` is still in the text are sent as `mentions`, so deleting the name un-mentions them. Posted comments highlight their mentions (`features/comments/utils.js`). The member list flows `KanbanBoard -> TaskModal -> CommentThread -> CommentForm / CommentItem`.
+- **Not done:** real-time push (Socket.IO), a full notifications page (only the newest 20 are listed), mentions outside comments, client tests. If two members' names start the same way ("Ana" and "Ana Lopez") and both are picked, "@Ana Lopez" also counts as mentioning "Ana".
+
 ### Known issues carried over
 - Client has both `tailwindcss@3` and `@tailwindcss/vite@4` installed; only v3 is used.
