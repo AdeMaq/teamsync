@@ -4,8 +4,10 @@
 const handlers = new Map();
 
 export const eventBus = {
+  // Returns a function that removes the handler again.
   on(event, handler) {
     handlers.set(event, [...(handlers.get(event) ?? []), handler]);
+    return () => handlers.set(event, (handlers.get(event) ?? []).filter((h) => h !== handler));
   },
 
   async emit(event, payload) {

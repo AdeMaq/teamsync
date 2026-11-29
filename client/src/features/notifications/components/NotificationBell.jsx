@@ -15,6 +15,7 @@ import {
   useMarkAllNotificationsReadMutation,
   useMarkNotificationReadMutation,
 } from '../api/notificationApi';
+import { useNotificationSocket } from '../hooks/useNotificationSocket';
 
 const iconButton =
   'flex h-9 items-center justify-center rounded-xl border border-dash-border bg-dash-card text-dash-muted ' +
@@ -151,8 +152,10 @@ export default function NotificationBell() {
   const wrapper = useRef(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  // Pushed over Socket.IO while connected; polled only as a fallback when the socket is down.
+  const live = useNotificationSocket();
   const { data: unread = 0 } = useGetUnreadCountQuery(undefined, {
-    pollingInterval: UNREAD_POLL_MS,
+    pollingInterval: live ? 0 : UNREAD_POLL_MS,
     skipPollingIfUnfocused: true,
   });
 
