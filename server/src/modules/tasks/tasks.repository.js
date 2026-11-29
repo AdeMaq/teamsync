@@ -78,6 +78,8 @@ export const recentTasks = (workspaceId, limit) =>
 export const titlesOf = (workspaceId, taskIds) =>
   Task.find({ workspace: workspaceId, _id: { $in: taskIds } }).select('title project').lean();
 
+export const countAllTasks = (filter = {}) => Task.countDocuments(filter);
+
 export const countTasksByProject = (projectId) => Task.countDocuments({ project: projectId });
 
 // The tasks of one column in display order, without the one being moved. Ids and positions only.

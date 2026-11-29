@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { adminRouter } from '../modules/admin/index.js';
 import { authRoutes } from '../modules/auth/index.js';
 import { usersRoutes } from '../modules/users/index.js';
 import { projectsRouter, workspaceProjectsRouter } from '../modules/projects/index.js';
@@ -12,6 +13,7 @@ import { workspacesRoutes } from '../modules/workspaces/index.js';
 const router = Router();
 
 router.use('/auth', authRoutes);
+router.use('/admin', adminRouter);
 router.use('/users', usersRoutes);
 router.use('/workspaces/:workspaceId/projects', workspaceProjectsRouter);
 router.use('/workspaces/:workspaceId/task-counts', workspaceTaskCountsRouter);

@@ -207,6 +207,12 @@ export const taskTitles = async (workspaceId, taskIds) => {
   return Object.fromEntries(rows.map((t) => [String(t._id), { title: t.title, projectId: String(t.project) }]));
 };
 
+// Platform-wide totals for the admin module (through tasks/index.js).
+export const taskTotalsForAdmin = async () => {
+  const [total, done] = await Promise.all([tasksRepository.countAllTasks(), tasksRepository.countAllTasks({ status: 'done' })]);
+  return { total, done, open: total - done };
+};
+
 export const getTask = async (taskId, ctx) => {
   const task = await tasksRepository.findTaskByIdWithPeople(taskId);
   if (!task) throw taskNotFound();

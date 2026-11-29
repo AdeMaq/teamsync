@@ -21,6 +21,8 @@ export const findById = (id) => usersRepository.findUserById(id);
 
 export const recordLogin = (id) => usersRepository.updateLastLogin(id);
 
+export const recordActivity = (id) => usersRepository.updateLastActive(id);
+
 export const setPasswordResetToken = (id, tokenHash, expiresAt) =>
   usersRepository.setPasswordResetToken(id, tokenHash, expiresAt);
 
@@ -136,8 +138,42 @@ export const deleteAccount = async (userId, { password }) => {
   if (!user) throw notFound();
 
   await assertPassword(user, password);
-
-  await removeAvatarFile(user.avatar);
-  await eventBus.emit(EVENTS.USER_DELETED, { userId });
-  await usersRepository.deleteUserById(userId);
+  await removeUser(user);
 };
+
+// Everything deleting an account involves, without the password check (the admin module calls it too).
+const removeUser = async (user) => {
+  await removeAvatarFile(user.avatar);
+  await eventBus.emit(EVENTS.USER_DELETED, { userId: user.id });
+  await usersRepository.deleteUserById(user.id);
+};
+
+// ---- Platform admin (called through users/index.js by the admin module, which checks who may) ----
+
+export const listUsersForAdmin = (filters, paging) => usersRepository.listUsersForAdmin(filters, paging);
+
+export const countUsers = (filter) => usersRepository.countUsers(filter);
+
+export const signupsPerDay = (since) => usersRepository.signupsPerDay(since);
+
+export const suspendUser = async (userId) => {
+  const user = await usersRepository.setStatus(userId, 'suspended');
+  if (!user) throw notFound();
+  await eventBus.emit(EVENTS.USER_SUSPENDED, { userId: String(userId) });
+  return user;
+};
+
+export const reactivateUser = async (userId) => {
+  const user = await usersRepository.setStatus(userId, 'active');
+  if (!user) throw notFound();
+  return user;
+};
+
+export const deleteUserAsAdmin = async (userId) => {
+  const user = await usersRepository.findUserById(userId);
+  if (!user) throw notFound();
+  await removeUser(user);
+};
+
+// For the command-line script only. Resolves to the updated user, or null when no account has that email.
+export const setPlatformRoleByEmail = (email, role) => usersRepository.setPlatformRoleByEmail(email, role);

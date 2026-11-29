@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { escapeRegex } from '../../core/utils/escapeRegex.js';
 import Workspace from './workspaces.model.js';
 
 const oid = (id) => new mongoose.Types.ObjectId(String(id));
@@ -82,3 +83,63 @@ export const pullUserFromAllWorkspaces = (userId) =>
 
 export const pullInvitesSentBy = (userId) =>
   Workspace.updateMany({ 'invites.invitedBy': userId }, { $pull: { invites: { invitedBy: userId } } });
+
+// ---- Platform admin ----
+
+// How many workspaces have each plan and number of seats (members + pending invitations): [{ _id: { plan, seats }, count }].
+export const seatsByPlan = () =>
+  Workspace.aggregate([
+    { $project: { plan: 1, seats: { $add: [{ $size: '$members' }, { $size: { $ifNull: ['$invites', []] } }] } } },
+    { $group: { _id: { plan: '$plan', seats: '$seats' }, count: { $sum: 1 } } },
+  ]);
+
+const ADMIN_SORTS = {
+  newest: { createdAt: -1, _id: -1 },
+  name: { name: 1, _id: 1 },
+  members: { memberCount: -1, _id: 1 },
+};
+
+export const listWorkspacesForAdmin = async ({ q, plan, sort }, { skip, limit }) => {
+  const match = {
+    ...(q && { $or: [{ name: { $regex: escapeRegex(q), $options: 'i' } }, { slug: { $regex: escapeRegex(q), $options: 'i' } }] }),
+    ...(plan && { plan }),
+  };
+  const [rows, total] = await Promise.all([
+    Workspace.aggregate([
+      { $match: match },
+      {
+        $project: {
+          name: 1,
+          slug: 1,
+          logo: 1,
+          plan: 1,
+          owner: 1,
+          createdAt: 1,
+          memberCount: { $size: '$members' },
+          pendingInvites: { $size: { $ifNull: ['$invites', []] } },
+        },
+      },
+      { $sort: ADMIN_SORTS[sort] },
+      { $skip: skip },
+      { $limit: limit },
+    ]),
+    Workspace.countDocuments(match),
+  ]);
+  const workspaces = await Workspace.populate(rows, { path: 'owner', select: 'name email' });
+  return { workspaces, total };
+};
+
+// { [userId]: number of workspaces they belong to }, for the given users.
+export const countWorkspacesPerUser = async (userIds) => {
+  const ids = userIds.map(oid);
+  const rows = await Workspace.aggregate([
+    { $match: { 'members.user': { $in: ids } } },
+    { $unwind: '$members' },
+    { $match: { 'members.user': { $in: ids } } },
+    { $group: { _id: '$members.user', count: { $sum: 1 } } },
+  ]);
+  return Object.fromEntries(rows.map((r) => [String(r._id), r.count]));
+};
+
+export const setPlan = (id, plan) =>
+  Workspace.findByIdAndUpdate(id, { $set: { plan } }, { returnDocument: 'after' }).populate('owner', 'name email');

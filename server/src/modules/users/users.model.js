@@ -21,6 +21,11 @@ const userSchema = new mongoose.Schema(
       default: 'active',
     },
     lastLoginAt: { type: Date },
+    // Updated on login and on every session refresh (about every 15 minutes of use): "last active".
+    lastActiveAt: { type: Date },
+    // Platform-wide role, separate from workspace roles. "admin" opens the /admin area (the owners of TeamSync).
+    // Only granted from the command line: npm run admin:grant -- someone@example.com
+    platformRole: { type: String, enum: ['user', 'admin'], default: 'user' },
     // Forgot-password flow: only a SHA-256 hash of the emailed token is stored, and it expires.
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },
