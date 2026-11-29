@@ -165,11 +165,11 @@ Indexes are defined in migrations, **not** in the Mongoose schemas, so there is 
 | Automated tests (server) | 333 tests: auth, profile, password reset, workspaces, permissions, logo upload, plan limits, projects, tasks, comments, dashboard and notifications |
 | Comments (add, list, edit, delete on tasks) | Done, backend and client (thread in the task dialog) |
 | Dashboard (stats, weekly throughput, activity, project health, workload) | Done, backend and client |
-| Notifications (task assigned, comments, @mentions; list, unread count, mark read, delete) | Done, backend and client (bell in the top bar, @mention picker); real-time push is next |
+| Notifications (task assigned, comments, @mentions; list, unread count, mark read, delete) | Done, backend and client (bell in the top bar, @mention picker), pushed live over Socket.IO |
 | Real-time messaging | Not started |
 | CI, client tests, Dockerfiles for the apps | Not started |
 
-Next up: Socket.IO, so notifications arrive instantly, then real-time messaging.
+Next up: real-time messaging (chat), on the same Socket.IO connection.
 
 ## Troubleshooting
 

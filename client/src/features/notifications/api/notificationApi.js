@@ -2,7 +2,7 @@ import { baseApi } from '../../../shared/api/baseApi';
 
 const unwrap = (response) => response.data; // server envelope: { success, data }
 
-// Until notifications are pushed over Socket.IO, the unread count is polled this often.
+// When the socket is down, the unread count is polled this often instead.
 export const UNREAD_POLL_MS = 30_000;
 
 // Cache tag: the whole notification list and count are { type: 'Notifications' }; any change refetches both.

@@ -5,6 +5,8 @@ const PERSON_FIELDS = 'name avatar';
 
 export const createMany = (docs) => Notification.insertMany(docs);
 
+export const withSenders = (notifications) => Notification.populate(notifications, { path: 'sender', select: PERSON_FIELDS });
+
 // Always limited to one recipient: nobody can read or change someone else's notifications.
 export const listForRecipient = async (recipientId, { unread }, { skip, limit }) => {
   const filter = { recipient: recipientId, ...(unread && { isRead: false }) };

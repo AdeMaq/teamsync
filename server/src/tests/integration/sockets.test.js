@@ -1,0 +1,159 @@
+import http from 'http';
+import { io as connect } from 'socket.io-client';
+import app from '../../app.js';
+import { initSockets } from '../../sockets/index.js';
+import { signAccessToken } from '../../core/utils/generateToken.js';
+import { clearTestDb, closeTestDb, connectTestDb } from '../db.js';
+import { BASE, addMember, authed, createProject, createWorkspace, http as api, registerUser } from '../helpers.js';
+
+// A real HTTP server on a random port, with Socket.IO attached, for the whole file.
+let server;
+let sockets;
+let url;
+const clients = [];
+
+beforeAll(async () => {
+  await connectTestDb();
+  server = http.createServer(app);
+  sockets = initSockets(server);
+  await new Promise((resolve) => server.listen(0, resolve));
+  url = `http://localhost:${server.address().port}`;
+});
+
+afterEach(async () => {
+  clients.splice(0).forEach((c) => c.disconnect());
+  await clearTestDb();
+});
+
+afterAll(async () => {
+  await sockets.close();
+  await new Promise((resolve) => server.close(resolve));
+  await closeTestDb();
+});
+
+// Connects with `token`; resolves with the socket once connected, rejects with the server's refusal.
+const open = (token) =>
+  new Promise((resolve, reject) => {
+    const client = connect(url, { auth: { token }, transports: ['websocket'], reconnection: false, forceNew: true });
+    clients.push(client);
+    client.once('connect', () => resolve(client));
+    client.once('connect_error', reject);
+  });
+
+// Resolves with the next `event` on `client`, or rejects after `ms`.
+const next = (client, event, ms = 2000) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no "${event}" within ${ms}ms`)), ms);
+    client.once(event, (payload) => {
+      clearTimeout(timer);
+      resolve(payload);
+    });
+  });
+
+// Resolves true if `event` does NOT arrive within `ms`.
+const silence = (client, event, ms = 400) =>
+  new Promise((resolve) => {
+    const onEvent = () => resolve(false);
+    client.once(event, onEvent);
+    setTimeout(() => {
+      client.off(event, onEvent);
+      resolve(true);
+    }, ms);
+  });
+
+async function team() {
+  const owner = await registerUser({ name: 'Olivia Owner' });
+  const workspace = await createWorkspace(owner.token);
+  const ana = await addMember(workspace._id, owner.token);
+  const project = await createProject(owner.token, workspace._id);
+  return { owner, ana, workspace, project };
+}
+
+const assign = (token, projectId, assigneeId) =>
+  api().post(`${BASE}/projects/${projectId}/tasks`).set(authed(token)).send({ title: 'Write the spec', assigneeId });
+
+describe('connecting', () => {
+  it('accepts a valid access token', async () => {
+    const { token } = await registerUser();
+    const client = await open(token);
+    expect(client.connected).toBe(true);
+  });
+
+  it('refuses a missing, invalid or expired token with "unauthorized"', async () => {
+    const { user } = await registerUser();
+    const expired = signAccessToken(user._id).replace(/\.[^.]+$/, '.bad-signature');
+
+    await expect(open(undefined)).rejects.toThrow('unauthorized');
+    await expect(open('not-a-jwt')).rejects.toThrow('unauthorized');
+    await expect(open(expired)).rejects.toThrow('unauthorized');
+  });
+});
+
+describe('notification pushes', () => {
+  it('pushes a new notification to every open tab of the recipient, in the list shape', async () => {
+    const { owner, ana, project } = await team();
+    const tab1 = await open(ana.token);
+    const tab2 = await open(ana.token);
+
+    const [first, second] = await Promise.all([
+      next(tab1, 'notification:new'),
+      next(tab2, 'notification:new'),
+      assign(owner.token, project._id, ana.user._id),
+    ]);
+
+    expect(first.notification).toMatchObject({
+      type: 'task_assigned',
+      title: 'Write the spec',
+      isRead: false,
+      sender: { _id: owner.user._id, name: 'Olivia Owner' },
+    });
+    expect(second.notification._id).toBe(first.notification._id);
+  });
+
+  it('does not push to anyone else', async () => {
+    const { owner, ana, project } = await team();
+    const ownerTab = await open(owner.token);
+    await open(ana.token);
+
+    const [quiet] = await Promise.all([silence(ownerTab, 'notification:new'), assign(owner.token, project._id, ana.user._id)]);
+
+    expect(quiet).toBe(true);
+  });
+
+  it("tells a person's other tabs when they read their notifications", async () => {
+    const { owner, ana, project } = await team();
+    await assign(owner.token, project._id, ana.user._id);
+    const otherTab = await open(ana.token);
+
+    await Promise.all([
+      next(otherTab, 'notifications:changed'),
+      api().post(`${BASE}/notifications/read-all`).set(authed(ana.token)),
+    ]);
+  });
+});
+
+describe('ending sessions', () => {
+  it('disconnects your sockets when you change your password', async () => {
+    const { token, creds } = await registerUser();
+    const client = await open(token);
+
+    const [reason] = await Promise.all([
+      next(client, 'disconnect'),
+      api().patch(`${BASE}/users/me/password`).set(authed(token)).send({ currentPassword: creds.password, newPassword: 'brand-new-pass-1' }),
+    ]);
+
+    expect(reason).toBe('io server disconnect');
+  });
+
+  it('disconnects your sockets when you delete your account', async () => {
+    const { token, creds } = await registerUser();
+    const client = await open(token);
+
+    const [reason] = await Promise.all([
+      next(client, 'disconnect'),
+      api().delete(`${BASE}/users/me`).set(authed(token)).send({ password: creds.password }),
+    ]);
+
+    expect(reason).toBe('io server disconnect');
+  });
+});

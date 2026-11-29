@@ -1,6 +1,8 @@
 import ApiError from '../../core/errors/ApiError.js';
 import { ERROR_CODES } from '../../core/errors/errorTypes.js';
 import { HTTP } from '../../core/constants/httpStatusCodes.js';
+import { eventBus } from '../../events/eventBus.js';
+import { EVENTS } from '../../events/eventNames.js';
 import { getMemberProfiles } from '../workspaces/index.js';
 import * as notificationsRepository from './notifications.repository.js';
 
@@ -37,20 +39,26 @@ export const listNotifications = async (userId, { unread, page, limit }) => {
 
 export const unreadCount = (userId) => notificationsRepository.countUnread(userId);
 
+// The person's other open tabs refresh their bell.
+const changed = (userId) => eventBus.emit(EVENTS.NOTIFICATIONS_CHANGED, { userId: idOf(userId) });
+
 export const markRead = async (userId, id) => {
   const notification = await notificationsRepository.markRead(id, userId);
   if (!notification) throw notificationNotFound(); // missing, or someone else's: same answer
+  await changed(userId);
   return toNotification(notification);
 };
 
 export const markAllRead = async (userId) => {
   const result = await notificationsRepository.markAllRead(userId);
+  if (result.modifiedCount) await changed(userId);
   return result.modifiedCount;
 };
 
 export const deleteNotification = async (userId, id) => {
   const { deletedCount } = await notificationsRepository.deleteOne(id, userId);
   if (!deletedCount) throw notificationNotFound();
+  await changed(userId);
 };
 
 // ---- Creating notifications (called by notifications.events.js) ----
@@ -62,9 +70,18 @@ const notify = async ({ workspaceId, actorId, recipients, type, title, message, 
   const ids = [...new Set(recipients.map(idOf))].filter((id) => id !== idOf(actorId) && members[id]);
   if (!ids.length) return [];
 
-  return notificationsRepository.createMany(
+  const created = await notificationsRepository.createMany(
     ids.map((recipient) => ({ recipient, sender: actorId, workspace: workspaceId, type, title, message, link, meta }))
   );
+
+  // Pushed to the recipients' open tabs by the socket gateway, in the same shape as the list endpoint.
+  const withSenders = await notificationsRepository.withSenders(created);
+  await Promise.all(
+    withSenders.map((n) =>
+      eventBus.emit(EVENTS.NOTIFICATION_CREATED, { userId: idOf(n.recipient), notification: toNotification(n) })
+    )
+  );
+  return created;
 };
 
 export const onTaskAssigned = ({ workspaceId, projectId, taskId, taskTitle, assigneeId, actorId }) =>

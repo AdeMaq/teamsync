@@ -18,4 +18,8 @@ export const EVENTS = Object.freeze({
   COMMENT_ADDED: 'comment.added',
   // An edited comment now mentions people it did not before. payload: as COMMENT_ADDED, with only the new mentionIds.
   COMMENT_MENTIONS_ADDED: 'comment.mentions_added',
+  // A notification was stored for someone (the socket gateway pushes it). payload: { userId, notification }
+  NOTIFICATION_CREATED: 'notification.created',
+  // Someone's notifications were read or deleted (their other tabs refresh). payload: { userId }
+  NOTIFICATIONS_CHANGED: 'notifications.changed',
 });
