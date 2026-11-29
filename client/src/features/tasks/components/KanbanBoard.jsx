@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ActionButton from '../../../shared/ui/ActionButton';
 import SelectField from '../../../shared/ui/SelectField';
 import Spinner from '../../../shared/ui/Spinner';
@@ -19,6 +20,24 @@ export default function KanbanBoard({ project }) {
   const [moveTask, { error: moveError }] = useMoveTaskMutation();
 
   const [modal, setModal] = useState(null); // { task } to edit, { status } to create
+  // A link like /projects/:id?task=:taskId (from a notification) opens that task.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get('task');
+  const linkedTask = linkedId ? tasks?.find((t) => t._id === linkedId) : null;
+  const shownModal = modal ?? (linkedTask ? { task: linkedTask } : null);
+
+  const clearLink = () =>
+    setSearchParams(
+      (params) => {
+        params.delete('task');
+        return params;
+      },
+      { replace: true }
+    );
+  const closeModal = () => {
+    setModal(null);
+    if (linkedId) clearLink();
+  };
   const [dragged, setDragged] = useState(null);
   const [over, setOver] = useState(null); // { status, beforeId } drop position being hovered
   const [filters, setFilters] = useState({ priority: '', assignee: '' });
@@ -113,6 +132,14 @@ export default function KanbanBoard({ project }) {
         <p className="text-xs text-amber-300">This project has reached the limit of {MAX_TASKS_PER_PROJECT} tasks.</p>
       )}
       {moveError && <p className="text-xs text-red-400">Could not move that task. It was put back.</p>}
+      {linkedId && !linkedTask && (
+        <p className="text-xs text-amber-300">
+          That task no longer exists.{' '}
+          <button type="button" onClick={clearLink} className="text-dash-teal hover:underline">
+            Dismiss
+          </button>
+        </p>
+      )}
 
       <div className="flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible">
         {columns.map((column) => {
@@ -186,15 +213,15 @@ export default function KanbanBoard({ project }) {
         })}
       </div>
 
-      {modal && (
+      {shownModal && (
         <TaskModal
           // Remount per task so the form starts from that task's values.
-          key={modal.task?._id ?? `new-${modal.status}`}
+          key={shownModal.task?._id ?? `new-${shownModal.status}`}
           projectId={projectId}
-          task={modal.task}
-          status={modal.status}
+          task={shownModal.task}
+          status={shownModal.status}
           members={members}
-          onClose={() => setModal(null)}
+          onClose={closeModal}
         />
       )}
     </div>

@@ -161,7 +161,7 @@ export default function TaskModal({ projectId, task, status, members, onClose })
       </form>
 
       {/* Outside the form (forms cannot nest); only existing tasks have a thread. */}
-      {editing && <CommentThread taskId={task._id} />}
+      {editing && <CommentThread taskId={task._id} members={members} />}
       </div>
     </div>
   );
