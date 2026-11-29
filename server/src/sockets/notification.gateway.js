@@ -6,7 +6,7 @@ const room = (userId) => `user:${userId}`;
 // Server -> client events (the client never sends anything here):
 //   'notification:new'      { notification }  a notification was created for you (same shape as GET /notifications)
 //   'notifications:changed' {}                you read or deleted notifications in another tab
-// Also signs a person's sockets out when their sessions end (password changed, account deleted).
+// Also signs a person's sockets out when their sessions end (password changed, account suspended or deleted).
 // Returns the functions that detach it from the event bus.
 export function registerNotificationGateway(io) {
   const disconnect = ({ userId }) => {
@@ -22,5 +22,6 @@ export function registerNotificationGateway(io) {
     }),
     eventBus.on(EVENTS.PASSWORD_CHANGED, disconnect),
     eventBus.on(EVENTS.USER_DELETED, disconnect),
+    eventBus.on(EVENTS.USER_SUSPENDED, disconnect),
   ];
 }

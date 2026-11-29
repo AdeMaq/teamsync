@@ -7,3 +7,5 @@ export { requireProjectPermission } from './projects.middleware.js';
 export { findProject, isLead } from './projects.service.js';
 // Read-only list for the dashboard.
 export { listLiveProjects } from './projects.service.js';
+// Platform-wide total for the admin module.
+export { countAllProjects } from './projects.service.js';

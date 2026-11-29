@@ -137,6 +137,7 @@ Tests use a separate database, `teamsync_test`, on the same local MongoDB (overr
 | `server/` | `npm run dev` | API with auto-reload (nodemon) |
 | `server/` | `npm start` | API without reload |
 | `server/` | `npm test` | Run the automated tests |
+| `server/` | `npm run admin:grant -- <email>` / `admin:revoke -- <email>` | Give or take away the platform admin role (opens `/admin`) |
 | `server/` | `npm run migrate:create <name>` | Create a new migration file |
 | `server/` | `npm run migrate:up` / `migrate:down` / `migrate:status` | Apply / revert / list migrations |
 | `server/` | `docker compose up -d` / `docker compose stop` | Start / stop MongoDB, keeping data |
@@ -162,14 +163,15 @@ Indexes are defined in migrations, **not** in the Mongoose schemas, so there is 
 | Workspaces (create, switch, logo, members, invitations, roles, ownership transfer, settings, plan member limits) | Done, backend and client |
 | Projects (create, list with search, filters and paging, edit, delete, lead hand-over) | Done, backend and client |
 | Tasks (create, list, edit, move and reorder across Kanban columns, delete, project task counts & progress) | Done, backend and client (drag-and-drop board with priority/assignee filters, project card progress) |
-| Automated tests (server) | 333 tests: auth, profile, password reset, workspaces, permissions, logo upload, plan limits, projects, tasks, comments, dashboard and notifications |
+| Automated tests (server) | 359 tests: auth, profile, password reset, workspaces, permissions, logo upload, plan limits, projects, tasks, comments, dashboard, notifications, sockets and platform admin |
 | Comments (add, list, edit, delete on tasks) | Done, backend and client (thread in the task dialog) |
 | Dashboard (stats, weekly throughput, activity, project health, workload) | Done, backend and client |
 | Notifications (task assigned, comments, @mentions; list, unread count, mark read, delete) | Done, backend and client (bell in the top bar, @mention picker), pushed live over Socket.IO |
+| Platform admin (stats, users, suspend/reactivate/delete, workspace plans) | Backend done (`/api/v1/admin`); the admin screens are next |
 | Real-time messaging | Not started |
 | CI, client tests, Dockerfiles for the apps | Not started |
 
-Next up: real-time messaging (chat), on the same Socket.IO connection.
+Next up: the platform admin screens (client), then real-time messaging (chat).
 
 ## Troubleshooting
 

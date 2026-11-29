@@ -43,6 +43,8 @@ export const listLiveProjects = (workspaceId) =>
     .select('name color status endDate')
     .lean();
 
+export const countAllProjects = () => Project.estimatedDocumentCount();
+
 export const updateProjectById = (id, data) =>
   Project.findByIdAndUpdate(id, { $set: data }, { returnDocument: 'after', runValidators: true });
 

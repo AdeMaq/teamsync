@@ -96,6 +96,7 @@ export const rotateRefreshToken = async (rawToken, { ip } = {}) => {
 
   const session = await issueSession(user, { ip, family: stored.family });
   await authRepository.revokeRefreshToken(stored.id, hashToken(session.refreshToken));
+  await usersService.recordActivity(user.id); // "last active" for the platform admin's user list
   return session;
 };
 

@@ -2,6 +2,8 @@
 export const EVENTS = Object.freeze({
   USER_DELETED: 'user.deleted', // payload: { userId }
   PASSWORD_CHANGED: 'user.password_changed', // payload: { userId }
+  // A platform admin suspended the account: its sessions end (auth) and its sockets close.
+  USER_SUSPENDED: 'user.suspended', // payload: { userId }
   // Projects, tasks, comments and messages of a workspace must listen for this and delete their own data.
   WORKSPACE_DELETED: 'workspace.deleted', // payload: { workspaceId }
   // Someone was removed from, or left, a workspace. Modules that tie people to things inside it clean up.

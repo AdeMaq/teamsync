@@ -69,6 +69,9 @@ export const listLiveProjects = async (workspaceId) =>
     endDate: p.endDate ?? null,
   }));
 
+// For the platform admin (through projects/index.js): how many projects exist on the whole platform.
+export const countAllProjects = () => projectsRepository.countAllProjects();
+
 // ---- Projects ----
 
 export const createProject = async (workspaceId, userId, workspaceRole, data) => {

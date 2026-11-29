@@ -362,6 +362,63 @@ export const transferOwnership = async (workspace, actor, newOwnerId) => {
   return getWorkspaceDetails(workspace.id, actor.user);
 };
 
+// ---- Platform admin (called through workspaces/index.js by the admin module, which checks who may) ----
+
+// Totals by plan, and how many workspaces are at, or within 80% of, their member limit.
+export const workspaceStatsForAdmin = async () => {
+  const rows = await workspacesRepository.seatsByPlan();
+  const byPlan = Object.fromEntries(Object.keys(PLAN_NAMES).map((plan) => [plan, 0]));
+  let total = 0;
+  let atLimit = 0;
+  let nearLimit = 0;
+  for (const { _id, count } of rows) {
+    total += count;
+    byPlan[_id.plan] = (byPlan[_id.plan] ?? 0) + count;
+    const limit = memberLimitFor(_id.plan);
+    if (limit === null) continue;
+    if (_id.seats >= limit) atLimit += count;
+    else if (_id.seats >= limit * 0.8) nearLimit += count;
+  }
+  return { total, byPlan, atLimit, nearLimit };
+};
+
+const toAdminWorkspace = (w) => {
+  const memberLimit = memberLimitFor(w.plan);
+  const seats = w.memberCount + w.pendingInvites;
+  return {
+    _id: idOf(w._id),
+    name: w.name,
+    slug: w.slug,
+    logo: w.logo ?? '',
+    plan: w.plan,
+    memberCount: w.memberCount,
+    pendingInvites: w.pendingInvites,
+    memberLimit, // null = unlimited
+    overLimit: memberLimit !== null && seats > memberLimit, // possible after moving to a smaller plan
+    owner: w.owner?._id ? { _id: idOf(w.owner._id), name: w.owner.name, email: w.owner.email } : null,
+    createdAt: w.createdAt,
+  };
+};
+
+export const listWorkspacesForAdmin = async (filters, { page, limit }) => {
+  const { workspaces, total } = await workspacesRepository.listWorkspacesForAdmin(filters, { skip: (page - 1) * limit, limit });
+  return { workspaces: workspaces.map(toAdminWorkspace), total, page, limit };
+};
+
+export const countWorkspacesPerUser = (userIds) => workspacesRepository.countWorkspacesPerUser(userIds);
+
+// Moving to a smaller plan keeps everyone already in the workspace; it only blocks new invitations.
+export const setPlanAsAdmin = async (workspaceId, plan) => {
+  const updated = await workspacesRepository.setPlan(workspaceId, plan);
+  if (!updated) throw new ApiError(HTTP.NOT_FOUND, ERROR_CODES.NOT_FOUND, 'Workspace not found');
+  return toAdminWorkspace({
+    ...updated.toObject(),
+    owner: updated.owner,
+    memberCount: updated.members.length,
+    pendingInvites: updated.invites?.length ?? 0,
+  });
+};
+
 // ---- Account deletion (called by workspaces.events.js) ----
 
 // Highest rank first, then whoever joined earliest.

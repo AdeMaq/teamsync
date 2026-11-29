@@ -7,3 +7,10 @@ export { requireWorkspacePermission } from './workspaces.middleware.js';
 export { getMembership } from './workspaces.service.js';
 // Read-only member names and pictures for the dashboard.
 export { getMemberProfiles } from './workspaces.service.js';
+// For the platform admin module.
+export {
+  workspaceStatsForAdmin,
+  listWorkspacesForAdmin,
+  countWorkspacesPerUser,
+  setPlanAsAdmin,
+} from './workspaces.service.js';
