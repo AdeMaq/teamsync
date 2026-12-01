@@ -167,11 +167,11 @@ Indexes are defined in migrations, **not** in the Mongoose schemas, so there is 
 | Comments (add, list, edit, delete on tasks) | Done, backend and client (thread in the task dialog) |
 | Dashboard (stats, weekly throughput, activity, project health, workload) | Done, backend and client |
 | Notifications (task assigned, comments, @mentions; list, unread count, mark read, delete) | Done, backend and client (bell in the top bar, @mention picker), pushed live over Socket.IO |
-| Platform admin (stats, users, suspend/reactivate/delete, workspace plans) | Backend done (`/api/v1/admin`); the admin screens are next |
+| Platform admin (stats, users, suspend/reactivate/delete, workspace plans) | Done, backend and client (`/admin`, visible only to platform admins) |
 | Real-time messaging | Not started |
 | CI, client tests, Dockerfiles for the apps | Not started |
 
-Next up: the platform admin screens (client), then real-time messaging (chat).
+Next up: real-time messaging (chat).
 
 ## Troubleshooting
 
