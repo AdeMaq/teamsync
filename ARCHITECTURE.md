@@ -359,5 +359,14 @@ Rules:
 - **Tests:** `tests/integration/admin.test.js` (19): hidden from non-admins, role read live, cannot self-grant at sign-up, stats incl. limits and activity, user list search/filters/sort/paging, suspend (sessions end, login and refresh refused), reactivate, delete with ownership hand-over, self/admin protection, workspace list and plan changes incl. over-limit. Full suite: 359 passing (the socket tests from the previous branch ran for the first time here).
 - **Not done:** the admin screens (client), an audit log stored in the database (actions are only written to the server log), editing users or workspaces beyond these actions.
 
+### 2026-12-01 - Platform admin screens (client)
+- **Where:** `features/admin` (`api/adminApi.js`, `components/{AdminLayout,AdminOverview,AdminUsers,AdminWorkspaces,Pager}.jsx`, `utils.js`). Routes `/admin`, `/admin/users`, `/admin/workspaces` sit inside `AppShell` but outside `WorkspaceGate` (an admin may belong to no workspace). `AdminLayout` sends anyone who is not a platform admin to the dashboard and shows the three tabs.
+- **Sidebar:** a "Platform > Admin" link appears only when `user.platformRole === 'admin'` (`ADMIN_NAV_ITEM` in `navItems.jsx`). After `npm run admin:grant`, the person reloads the app to see it (the role comes with the user object on login/refresh).
+- **Overview:** users, active in 7 days, workspaces (paid plans), projects and tasks; the sign-ups chart reuses the dashboard's `ActivityChart` (it now takes `title`, `subtitle`, `emptyText`); account, plan and member-limit breakdowns.
+- **Users:** debounced search, status/role filters, sort, 20 per page; badges for You / Admin / Suspended; Suspend (confirm), Reactivate, Delete (confirm). Your own account and other admins show as protected, matching the server's rules.
+- **Workspaces:** search, plan filter, sort; seats (members + invited) against the limit, coloured near/at the limit and flagged "Over limit"; the plan is changed from a select on each row.
+- **Cache tags:** `AdminStats`, `AdminUsers`, `AdminWorkspaces`. A plan change also refreshes `Workspaces`/`Workspace` (the admin may be in that workspace).
+- **Not done:** client tests, an audit log screen, opening a user or workspace for details.
+
 ### Known issues carried over
 - Client has both `tailwindcss@3` and `@tailwindcss/vite@4` installed; only v3 is used.

@@ -1,12 +1,13 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { isPlatformAdmin } from '../../features/admin';
 import { selectCurrentUser } from '../../features/auth';
 import { WorkspaceSwitcher } from '../../features/workspaces';
 import { ROUTES } from '../../app/routes/routePaths';
 import { assetUrl } from '../utils/assetUrl';
 import Avatar from '../ui/Avatar';
 import { CloseIcon } from '../ui/icons';
-import { NAV_ITEMS } from './navItems';
+import { ADMIN_NAV_ITEM, NAV_ITEMS } from './navItems';
 
 const linkClass = ({ isActive }) =>
   `flex h-9 items-center gap-3 rounded-xl border px-3 text-sm font-medium transition-colors ${
@@ -55,6 +56,16 @@ export default function Sidebar({ open, onClose }) {
               {label}
             </NavLink>
           ))}
+
+          {isPlatformAdmin(user) && (
+            <>
+              <p className="mt-4 px-3 text-[11px] font-semibold uppercase tracking-wide text-dash-muted">Platform</p>
+              <NavLink to={ADMIN_NAV_ITEM.to} className={linkClass}>
+                <ADMIN_NAV_ITEM.icon size={16} />
+                {ADMIN_NAV_ITEM.label}
+              </NavLink>
+            </>
+          )}
         </nav>
 
         {/* The whole card opens the profile page (photo, email, log out, delete account). */}

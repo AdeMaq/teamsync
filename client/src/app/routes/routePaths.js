@@ -14,4 +14,7 @@ export const ROUTES = {
   settings: '/settings',
   profile: '/profile',
   newWorkspace: '/workspaces/new',
+  admin: '/admin',
+  adminUsers: '/admin/users',
+  adminWorkspaces: '/admin/workspaces',
 };

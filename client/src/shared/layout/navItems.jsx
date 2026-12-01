@@ -1,5 +1,5 @@
 import { ROUTES } from '../../app/routes/routePaths';
-import { ChatIcon, FolderIcon, GridIcon, SettingsIcon, UsersIcon } from '../ui/icons';
+import { ChatIcon, FolderIcon, GridIcon, SettingsIcon, ShieldIcon, UsersIcon } from '../ui/icons';
 
 // The sidebar links, and the single source for the top bar title/subtitle.
 // The Dashboard subtitle is a static sprint label until sprints exist in the backend.
@@ -11,6 +11,14 @@ export const NAV_ITEMS = [
   { to: ROUTES.settings, label: 'Settings', icon: SettingsIcon, subtitle: 'Workspace details and danger zone' },
 ];
 
+// Shown in the sidebar only to platform admins (the owners of TeamSync).
+export const ADMIN_NAV_ITEM = {
+  to: ROUTES.admin,
+  label: 'Admin',
+  icon: ShieldIcon,
+  subtitle: 'Platform overview, users and plans',
+};
+
 // Pages that have a top bar title but are not in the sidebar list (reached from the user card).
 const EXTRA_PAGES = [
   { to: ROUTES.profile, label: 'Profile', subtitle: 'Your photo, email and account' },
@@ -18,4 +26,4 @@ const EXTRA_PAGES = [
 ];
 
 export const findNavItem = (pathname) =>
-  [...NAV_ITEMS, ...EXTRA_PAGES].find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+  [...NAV_ITEMS, ADMIN_NAV_ITEM, ...EXTRA_PAGES].find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));

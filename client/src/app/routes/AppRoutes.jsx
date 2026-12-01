@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { AdminLayout, AdminOverview, AdminUsers, AdminWorkspaces } from '../../features/admin';
 import { useBootstrapAuth } from '../../features/auth';
 import { WorkspaceGate } from '../../features/workspaces';
 import GuestRoute from '../../shared/common/GuestRoute';
@@ -48,6 +49,13 @@ export default function AppRoutes() {
         <Route element={<AppShell />}>
           <Route path={ROUTES.profile} element={<ProfilePage />} />
           <Route path={ROUTES.newWorkspace} element={<NewWorkspacePage />} />
+
+          {/* Platform admin area: outside WorkspaceGate (an admin may have no workspace); AdminLayout lets only admins in */}
+          <Route element={<AdminLayout />}>
+            <Route path={ROUTES.admin} element={<AdminOverview />} />
+            <Route path={ROUTES.adminUsers} element={<AdminUsers />} />
+            <Route path={ROUTES.adminWorkspaces} element={<AdminWorkspaces />} />
+          </Route>
 
           {/* Pages that need a workspace: WorkspaceGate asks for one to be created if there is none yet */}
           <Route element={<WorkspaceGate />}>
