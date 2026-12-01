@@ -25,6 +25,11 @@ export const PERMISSIONS = Object.freeze({
   'comment:view': ROLES.MEMBER,
   'comment:create': ROLES.MEMBER,
   'comment:delete': ROLES.ADMIN,
+  // Chat: every member can read public channels, post and create channels. Renaming or deleting a channel needs
+  // its creator or this role; deleting someone else's message needs this role (see messages.service.js).
+  'channel:create': ROLES.MEMBER,
+  'channel:manage': ROLES.ADMIN,
+  'message:delete': ROLES.ADMIN,
 });
 
 export const can = (role, action) => {

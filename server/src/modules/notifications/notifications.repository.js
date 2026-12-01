@@ -39,4 +39,6 @@ export const deleteForMemberOfWorkspace = (workspaceId, userId) =>
 
 export const deleteForRecipient = (userId) => Notification.deleteMany({ recipient: userId });
 
+export const deleteByMeta = (key, value) => Notification.deleteMany({ [`meta.${key}`]: String(value) });
+
 export const deleteByTasks = (taskIds) => Notification.deleteMany({ 'meta.taskId': { $in: taskIds.map(String) } });
