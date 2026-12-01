@@ -16,6 +16,7 @@ const safely = (name, handler) => async (payload) => {
 eventBus.on(EVENTS.TASK_ASSIGNED, safely('task assigned', notificationsService.onTaskAssigned));
 eventBus.on(EVENTS.COMMENT_ADDED, safely('comment added', notificationsService.onCommentAdded));
 eventBus.on(EVENTS.COMMENT_MENTIONS_ADDED, safely('mentions added', notificationsService.onCommentAdded));
+eventBus.on(EVENTS.CHAT_NOTIFY, safely('chat message', notificationsService.onChatMessage));
 
 eventBus.on(EVENTS.WORKSPACE_DELETED, ({ workspaceId }) => notificationsService.handleWorkspaceDeleted(workspaceId));
 eventBus.on(EVENTS.WORKSPACE_MEMBER_REMOVED, ({ workspaceId, userId }) =>
@@ -23,3 +24,5 @@ eventBus.on(EVENTS.WORKSPACE_MEMBER_REMOVED, ({ workspaceId, userId }) =>
 );
 eventBus.on(EVENTS.USER_DELETED, ({ userId }) => notificationsService.handleUserDeleted(userId));
 eventBus.on(EVENTS.TASK_DELETED, ({ taskIds }) => notificationsService.handleTasksDeleted(taskIds));
+eventBus.on(EVENTS.CHANNEL_DELETED, ({ channelId }) => notificationsService.handleChannelDeleted(channelId));
+eventBus.on(EVENTS.MESSAGE_DELETED, ({ messageId }) => notificationsService.handleMessageDeleted(messageId));

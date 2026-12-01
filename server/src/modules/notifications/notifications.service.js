@@ -112,6 +112,22 @@ export const onCommentAdded = async ({ followerIds = [], mentionIds, authorId, .
   await notify({ ...common, recipients: followerIds.filter((id) => !mentioned.has(id)), type: 'comment' });
 };
 
+// Chat: people @mentioned get a "mention"; in a direct conversation the other person gets a "message".
+// The link opens the channel on the Messages page.
+export const onChatMessage = async ({ workspaceId, channelId, channelLabel, messageId, authorId, excerpt, mentionIds, directRecipientIds }) => {
+  const mentioned = new Set(mentionIds);
+  const common = {
+    workspaceId,
+    actorId: authorId,
+    title: channelLabel,
+    message: excerpt,
+    link: `/messages?channel=${channelId}`,
+    meta: { channelId, messageId },
+  };
+  await notify({ ...common, recipients: mentionIds, type: 'mention' });
+  await notify({ ...common, recipients: directRecipientIds.filter((id) => !mentioned.has(id)), type: 'message' });
+};
+
 // ---- Clean-up after events from other modules ----
 
 export const handleWorkspaceDeleted = (workspaceId) => notificationsRepository.deleteByWorkspace(workspaceId);
@@ -122,3 +138,7 @@ export const handleMemberRemoved = (workspaceId, userId) =>
 export const handleUserDeleted = (userId) => notificationsRepository.deleteForRecipient(userId);
 
 export const handleTasksDeleted = (taskIds) => notificationsRepository.deleteByTasks(taskIds);
+
+export const handleChannelDeleted = (channelId) => notificationsRepository.deleteByMeta('channelId', channelId);
+
+export const handleMessageDeleted = (messageId) => notificationsRepository.deleteByMeta('messageId', messageId);

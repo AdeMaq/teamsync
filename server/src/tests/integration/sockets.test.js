@@ -157,3 +157,83 @@ describe('ending sessions', () => {
     expect(reason).toBe('io server disconnect');
   });
 });
+
+describe('chat pushes', () => {
+  const generalOf = async (token, workspaceId) =>
+    (await api().get(`${BASE}/workspaces/${workspaceId}/channels`).set(authed(token))).body.data.channels.find((c) => c.isDefault);
+  const say = (token, channelId, content) =>
+    api().post(`${BASE}/channels/${channelId}/messages`).set(authed(token)).send({ content });
+
+  it('pushes a new channel message to every member of the workspace, and nobody else', async () => {
+    const { owner, ana, workspace } = await team();
+    const stranger = await registerUser();
+    const gen = await generalOf(owner.token, workspace._id);
+    const anaTab = await open(ana.token);
+    const ownerTab = await open(owner.token);
+    const strangerTab = await open(stranger.token);
+
+    const [toAna, toOwner, strangerQuiet] = await Promise.all([
+      next(anaTab, 'chat:message'),
+      next(ownerTab, 'chat:message'), // the sender's own tabs get it too
+      silence(strangerTab, 'chat:message'),
+      say(owner.token, gen._id, 'hello team'),
+    ]);
+
+    expect(toAna).toMatchObject({ action: 'created', message: { content: 'hello team', channel: gen._id, workspace: workspace._id } });
+    expect(toOwner.message._id).toBe(toAna.message._id);
+    expect(strangerQuiet).toBe(true);
+  });
+
+  it('pushes direct messages only to the two people', async () => {
+    const { owner, ana, workspace } = await team();
+    const ben = await addMember(workspace._id, owner.token);
+    const dm = (await api().post(`${BASE}/workspaces/${workspace._id}/direct`).set(authed(ana.token)).send({ userId: ben.user._id }))
+      .body.data.channel;
+    const benTab = await open(ben.token);
+    const ownerTab = await open(owner.token);
+
+    const [toBen, ownerQuiet] = await Promise.all([
+      next(benTab, 'chat:message'),
+      silence(ownerTab, 'chat:message'),
+      say(ana.token, dm._id, 'psst'),
+    ]);
+
+    expect(toBen.message.content).toBe('psst');
+    expect(ownerQuiet).toBe(true);
+  });
+
+  it('relays "typing" to the others who can see the channel, not back to the typist or to outsiders', async () => {
+    const { owner, ana, workspace } = await team();
+    const stranger = await registerUser();
+    const gen = await generalOf(owner.token, workspace._id);
+    const ownerTab = await open(owner.token);
+    const anaTab = await open(ana.token);
+    const strangerTab = await open(stranger.token);
+
+    const [seen, selfQuiet, strangerQuiet] = await Promise.all([
+      next(ownerTab, 'chat:typing'),
+      silence(anaTab, 'chat:typing'),
+      silence(strangerTab, 'chat:typing'),
+      Promise.resolve(anaTab.emit('chat:typing', { channelId: gen._id })),
+    ]);
+
+    expect(seen).toMatchObject({ channelId: gen._id, workspaceId: workspace._id, user: { _id: ana.user._id } });
+    expect(selfQuiet).toBe(true);
+    expect(strangerQuiet).toBe(true);
+  });
+
+  it('ignores "typing" for a channel you cannot see', async () => {
+    const { owner, workspace } = await team();
+    const gen = await generalOf(owner.token, workspace._id);
+    const stranger = await registerUser();
+    const ownerTab = await open(owner.token);
+    const strangerTab = await open(stranger.token);
+
+    const [quiet] = await Promise.all([
+      silence(ownerTab, 'chat:typing'),
+      Promise.resolve(strangerTab.emit('chat:typing', { channelId: gen._id })),
+    ]);
+
+    expect(quiet).toBe(true);
+  });
+});

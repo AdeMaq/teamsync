@@ -36,6 +36,11 @@ describe('permissions', () => {
     ['member', 'comment:create', true],
     ['member', 'comment:delete', false], // members can only delete their own comments (comments module)
     ['admin', 'comment:delete', true],
+    ['member', 'channel:create', true],
+    ['member', 'channel:manage', false], // members can only manage channels they created (messages module)
+    ['admin', 'channel:manage', true],
+    ['member', 'message:delete', false], // members can only delete their own messages
+    ['admin', 'message:delete', true],
   ])('%s %s -> %s', (role, action, expected) => {
     expect(can(role, action)).toBe(expected);
   });

@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import logger from '../config/logger.js';
 import { verifyAccessToken } from '../core/utils/generateToken.js';
+import { registerChatGateway } from './chat.gateway.js';
 import { registerNotificationGateway } from './notification.gateway.js';
 
 // Every connected socket joins the room of its user, so a gateway can reach all of one person's tabs.
@@ -29,7 +30,7 @@ export function initSockets(httpServer) {
     logger.debug(`socket connected: user ${socket.data.userId}`);
   });
 
-  const detach = [registerNotificationGateway(io)].flat();
+  const detach = [registerNotificationGateway(io), registerChatGateway(io)].flat();
 
   const close = async () => {
     detach.forEach((off) => off());

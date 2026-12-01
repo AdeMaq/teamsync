@@ -24,4 +24,15 @@ export const EVENTS = Object.freeze({
   NOTIFICATION_CREATED: 'notification.created',
   // Someone's notifications were read or deleted (their other tabs refresh). payload: { userId }
   NOTIFICATIONS_CHANGED: 'notifications.changed',
+  // ---- Chat (messages module). `recipients` = the user ids who can see the channel; the socket gateway delivers.
+  CHANNEL_CREATED: 'chat.channel_created', // payload: { recipients, channel }
+  CHANNEL_UPDATED: 'chat.channel_updated', // payload: { recipients, channel }
+  CHANNEL_DELETED: 'chat.channel_deleted', // payload: { recipients, workspaceId, channelId }
+  MESSAGE_CREATED: 'chat.message_created', // payload: { recipients, message }
+  MESSAGE_UPDATED: 'chat.message_updated', // payload: { recipients, message }
+  MESSAGE_DELETED: 'chat.message_deleted', // payload: { recipients, message, messageId }
+  CHANNEL_READ: 'chat.channel_read', // payload: { userId, channelId }  (the reader's other tabs)
+  // Someone should hear about a chat message: people @mentioned, and the other side of a direct message.
+  // payload: { workspaceId, channelId, channelLabel, messageId, authorId, excerpt, mentionIds, directRecipientIds }
+  CHAT_NOTIFY: 'chat.notify',
 });
