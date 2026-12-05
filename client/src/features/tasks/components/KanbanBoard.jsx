@@ -19,12 +19,19 @@ export default function KanbanBoard({ project }) {
   const { data: workspace } = useGetWorkspaceQuery(project.workspace);
   const [moveTask, { error: moveError }] = useMoveTaskMutation();
 
-  const [modal, setModal] = useState(null); // { task } to edit, { status } to create
+  const [modal, setModal] = useState(null); // { taskId } to edit, { status } to create
   // A link like /projects/:id?task=:taskId (from a notification) opens that task.
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedId = searchParams.get('task');
-  const linkedTask = linkedId ? tasks?.find((t) => t._id === linkedId) : null;
-  const shownModal = modal ?? (linkedTask ? { task: linkedTask } : null);
+  // The dialog shows the task as it is now, so other people's changes reach it. The last version seen is kept,
+  // so that it stays open (with what was typed) if someone deletes the task.
+  const openId = modal ? modal.taskId : linkedId;
+  const current = openId ? tasks?.find((t) => t._id === openId) : undefined;
+  const [seen, setSeen] = useState(null);
+  if (current && current !== seen) setSeen(current);
+  const openTask = current ?? (openId && seen?._id === openId ? seen : undefined);
+  const creating = modal && !modal.taskId ? modal : null;
+  const shownModal = creating ?? (openTask ? { task: openTask, removed: !current } : null);
 
   const clearLink = () =>
     setSearchParams(
@@ -36,6 +43,7 @@ export default function KanbanBoard({ project }) {
     );
   const closeModal = () => {
     setModal(null);
+    setSeen(null);
     if (linkedId) clearLink();
   };
   const [dragged, setDragged] = useState(null);
@@ -58,6 +66,10 @@ export default function KanbanBoard({ project }) {
     () => COLUMNS.map((column) => ({ ...column, all: tasksInColumn(tasks ?? [], column.value) })),
     [tasks],
   );
+
+  // A card someone else moved or deleted mid-drag is gone from under the pointer, and the browser never says
+  // the drag ended: treat it as over.
+  const dragging = dragged && tasks?.some((t) => t._id === dragged._id && t.status === dragged.status) ? dragged : null;
 
   if (isLoading) return <Spinner />;
   if (error) {
@@ -82,7 +94,7 @@ export default function KanbanBoard({ project }) {
   // Drop on a card = place before it; drop on empty column space = bottom. The index counts the column
   // without the dragged card, over ALL its cards (filters only hide cards, they do not change the order).
   const handleDrop = (status, beforeId) => {
-    const card = dragged;
+    const card = dragging;
     endDrag();
     if (!card) return;
 
@@ -132,7 +144,7 @@ export default function KanbanBoard({ project }) {
         <p className="text-xs text-amber-300">This project has reached the limit of {MAX_TASKS_PER_PROJECT} tasks.</p>
       )}
       {moveError && <p className="text-xs text-red-400">Could not move that task. It was put back.</p>}
-      {linkedId && !linkedTask && (
+      {linkedId && !openTask && (
         <p className="text-xs text-amber-300">
           That task no longer exists.{' '}
           <button type="button" onClick={clearLink} className="text-dash-teal hover:underline">
@@ -144,14 +156,14 @@ export default function KanbanBoard({ project }) {
       <div className="flex gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-4 lg:overflow-visible">
         {columns.map((column) => {
           const visible = column.all.filter(matches);
-          const columnOver = over?.status === column.value;
+          const columnOver = Boolean(dragging) && over?.status === column.value;
 
           return (
             <section
               key={column.value}
               aria-label={column.label}
               onDragOver={(e) => {
-                if (!dragged) return;
+                if (!dragging) return;
                 e.preventDefault(); // allows dropping here
                 // Hovering a card marks "before this card"; hovering the gap marks the bottom.
                 const card = e.target.closest('[data-task-id]');
@@ -187,19 +199,19 @@ export default function KanbanBoard({ project }) {
               <div className="flex flex-1 flex-col gap-2">
                 {visible.map((task) => (
                   <div key={task._id}>
-                    {dragged && columnOver && over.beforeId === task._id && (
+                    {columnOver && over.beforeId === task._id && (
                       <div className="mb-2 h-0.5 rounded bg-dash-teal" aria-hidden="true" />
                     )}
                     <TaskCard
                       task={task}
-                      dragging={dragged?._id === task._id}
-                      onOpen={(t) => setModal({ task: t })}
+                      dragging={dragging?._id === task._id}
+                      onOpen={(t) => setModal({ taskId: t._id })}
                       onDragStart={setDragged}
                       onDragEnd={endDrag}
                     />
                   </div>
                 ))}
-                {dragged && columnOver && !over.beforeId && (
+                {columnOver && !over.beforeId && (
                   <div className="h-0.5 rounded bg-dash-teal" aria-hidden="true" />
                 )}
                 {visible.length === 0 && (
@@ -219,6 +231,7 @@ export default function KanbanBoard({ project }) {
           key={shownModal.task?._id ?? `new-${shownModal.status}`}
           projectId={projectId}
           task={shownModal.task}
+          removed={shownModal.removed}
           status={shownModal.status}
           members={members}
           onClose={closeModal}

@@ -20,6 +20,10 @@ export const EVENTS = Object.freeze({
   COMMENT_ADDED: 'comment.added',
   // An edited comment now mentions people it did not before. payload: as COMMENT_ADDED, with only the new mentionIds.
   COMMENT_MENTIONS_ADDED: 'comment.mentions_added',
+  // A task or a comment was saved: open boards and task dialogs refresh. The socket gateway delivers to the
+  // workspace's members. Only ids are sent; screens reload through the API.
+  TASK_CHANGED: 'task.changed', // payload: { workspaceId, projectId, taskId, action: 'created'|'updated'|'moved'|'deleted' }
+  COMMENT_CHANGED: 'comment.changed', // payload: { workspaceId, taskId, action: 'created'|'updated'|'deleted' }
   // A notification was stored for someone (the socket gateway pushes it). payload: { userId, notification }
   NOTIFICATION_CREATED: 'notification.created',
   // Someone's notifications were read or deleted (their other tabs refresh). payload: { userId }

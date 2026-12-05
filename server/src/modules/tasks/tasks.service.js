@@ -72,6 +72,15 @@ const emitAssigned = (task, assigneeId, actorId) =>
 
 const withAssignees = (assigneeId) => (assigneeId ? [assigneeId] : []);
 
+// Tells open screens that a task changed. Call it after the change is saved, so a refetch sees it.
+const emitChanged = (task, action) =>
+  eventBus.emit(EVENTS.TASK_CHANGED, {
+    workspaceId: idOf(task.workspace),
+    projectId: idOf(task.project),
+    taskId: idOf(task._id),
+    action,
+  });
+
 // ---- API used by the access middleware ----
 
 export const findTask = (id) => tasksRepository.findTaskById(id);
@@ -103,6 +112,7 @@ export const createTask = async (project, ctx, { assigneeId, ...data }) => {
   });
 
   if (assigneeId) await emitAssigned(created, assigneeId, ctx.userId);
+  await emitChanged(created, 'created');
 
   return toTask(await tasksRepository.findTaskByIdWithPeople(created.id), ctx);
 };
@@ -228,6 +238,7 @@ export const updateTask = async (task, ctx, { assigneeId, ...fields }) => {
 
   // Only a NEW assignee hears about it (re-saving the same person, or unassigning, sends nothing).
   if (assigneeId && idOf(assigneeId) !== idOf(task.assignees[0])) await emitAssigned(updated, assigneeId, ctx.userId);
+  await emitChanged(updated, 'updated');
 
   return getTask(task.id, ctx);
 };
@@ -253,12 +264,14 @@ export const moveTask = async (task, ctx, { status, index }) => {
     if (!updated) throw taskNotFound();
   }
 
+  await emitChanged(task, 'moved');
   return getTask(task.id, ctx);
 };
 
 export const deleteTask = async (task) => {
   await eventBus.emit(EVENTS.TASK_DELETED, { taskIds: [task.id] }); // its comments go too
   await tasksRepository.deleteTaskById(task.id);
+  await emitChanged(task, 'deleted');
 };
 
 // ---- Clean-up after events from other modules (called by tasks.events.js) ----

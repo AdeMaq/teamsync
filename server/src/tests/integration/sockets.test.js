@@ -237,3 +237,71 @@ describe('chat pushes', () => {
     expect(quiet).toBe(true);
   });
 });
+
+describe('board and comment pushes', () => {
+  const newTask = (token, projectId, body = {}) =>
+    api().post(`${BASE}/projects/${projectId}/tasks`).set(authed(token)).send({ title: 'Write the spec', ...body });
+
+  it('tells every member about a task being created, edited, moved and deleted', async () => {
+    const { owner, ana, workspace, project } = await team();
+    const mine = await open(owner.token);
+    const theirs = await open(ana.token);
+
+    const bothHear = async (request) => {
+      const heard = Promise.all([next(mine, 'board:tasks'), next(theirs, 'board:tasks')]);
+      const res = await request();
+      const [a, b] = await heard;
+      expect(a).toEqual(b);
+      return { res, event: a };
+    };
+
+    const created = await bothHear(() => newTask(owner.token, project._id));
+    const taskId = created.res.body.data.task._id;
+    expect(created.event).toEqual({ workspaceId: workspace._id, projectId: project._id, taskId, action: 'created' });
+
+    const edited = await bothHear(() => api().patch(`${BASE}/tasks/${taskId}`).set(authed(ana.token)).send({ priority: 'high' }));
+    expect(edited.event.action).toBe('updated');
+
+    const moved = await bothHear(() => api().post(`${BASE}/tasks/${taskId}/move`).set(authed(ana.token)).send({ status: 'done' }));
+    expect(moved.event.action).toBe('moved');
+
+    const deleted = await bothHear(() => api().delete(`${BASE}/tasks/${taskId}`).set(authed(owner.token)));
+    expect(deleted.event).toMatchObject({ taskId, action: 'deleted' });
+  });
+
+  it('tells members about comments, by id only', async () => {
+    const { owner, ana, workspace, project } = await team();
+    const taskId = (await newTask(owner.token, project._id)).body.data.task._id;
+    const client = await open(ana.token);
+
+    let heard = next(client, 'board:comments');
+    const res = await api().post(`${BASE}/tasks/${taskId}/comments`).set(authed(owner.token)).send({ text: 'Looks good' });
+    expect(await heard).toEqual({ workspaceId: workspace._id, taskId, action: 'created' });
+    const { _id } = res.body.data.comment;
+
+    heard = next(client, 'board:comments');
+    await api().patch(`${BASE}/comments/${_id}`).set(authed(owner.token)).send({ text: 'Looks great' });
+    expect(await heard).toEqual({ workspaceId: workspace._id, taskId, action: 'updated' });
+
+    heard = next(client, 'board:comments');
+    await api().delete(`${BASE}/comments/${_id}`).set(authed(owner.token));
+    expect(await heard).toEqual({ workspaceId: workspace._id, taskId, action: 'deleted' });
+  });
+
+  it('says nothing to people outside the workspace, or when a request is refused', async () => {
+    const { owner, ana, project } = await team();
+    const stranger = await registerUser();
+    const outside = await open(stranger.token);
+    const member = await open(ana.token);
+
+    const quietOutside = silence(outside, 'board:tasks');
+    await newTask(owner.token, project._id);
+    expect(await quietOutside).toBe(true);
+
+    const quietMember = silence(member, 'board:tasks');
+    expect((await newTask(stranger.token, project._id)).status).toBe(404);
+    expect((await newTask(owner.token, project._id, { title: '' })).status).toBe(400);
+    expect(await quietMember).toBe(true);
+  });
+});
+

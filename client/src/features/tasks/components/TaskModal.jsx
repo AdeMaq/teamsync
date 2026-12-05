@@ -7,10 +7,11 @@ import { parseApiError } from '../../../shared/api/errors';
 import { CommentThread } from '../../comments';
 import { COLUMNS, PRIORITIES } from '../constants';
 import { useCreateTaskMutation, useDeleteTaskMutation, useUpdateTaskMutation } from '../api/taskApi';
-import { toDateInput } from '../utils';
+import { mergeEdits, toDateInput } from '../utils';
 
 const PRIORITY_OPTIONS = PRIORITIES.map(({ value, label }) => ({ value, label }));
 const STATUS_OPTIONS = COLUMNS.map(({ value, label }) => ({ value, label }));
+const FIELD_LABELS = { title: 'title', description: 'description', priority: 'priority', assigneeId: 'assignee', dueDate: 'due date' };
 
 const initialValues = (task, status) => ({
   title: task?.title ?? '',
@@ -22,11 +23,14 @@ const initialValues = (task, status) => ({
 });
 
 // Creates a task (no `task`; `status` picks the column it starts in) or edits/deletes one.
-// `members` is the workspace's member list, for the assignee picker.
-export default function TaskModal({ projectId, task, status, members, onClose }) {
+// `members` is the workspace's member list, for the assignee picker. `task` is the live version: others' changes
+// arrive while the dialog is open. `removed` means someone deleted it meanwhile.
+export default function TaskModal({ projectId, task, status, members, removed = false, onClose }) {
   const editing = Boolean(task);
-  const initial = initialValues(task, status);
-  const [form, setForm] = useState(initial);
+  const latest = initialValues(task, status); // what is saved now
+  const [base, setBase] = useState(latest); // what the form was filled from
+  const [form, setForm] = useState(latest);
+  const [conflicts, setConflicts] = useState([]);
   const [errors, setErrors] = useState({});
   const [confirming, setConfirming] = useState(false);
   const [createTask, { isLoading: creating }] = useCreateTaskMutation();
@@ -46,7 +50,21 @@ export default function TaskModal({ projectId, task, status, members, onClose })
     setErrors((prev) => ({ ...prev, [name]: undefined, form: undefined }));
   };
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  // The task changed under us: adjust the form while rendering, as React suggests for state that follows props.
+  if (Object.keys(latest).some((key) => base[key] !== latest[key])) {
+    const merged = mergeEdits(base, form, latest);
+    setBase(latest);
+    setForm(merged.form);
+    if (merged.conflicts.length) setConflicts((previous) => [...new Set([...previous, ...merged.conflicts])]);
+  }
+  const clashing = conflicts.filter((key) => FIELD_LABELS[key] && form[key] !== base[key]);
+
+  const takeTheirs = () => {
+    setForm((previous) => ({ ...previous, ...Object.fromEntries(clashing.map((key) => [key, base[key]])) }));
+    setConflicts([]);
+  };
+
+  const dirty = Object.keys(form).some((key) => form[key] !== base[key]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,9 +78,13 @@ export default function TaskModal({ projectId, task, status, members, onClose })
       dueDate: form.dueDate || null, // null clears the date
     };
 
+    // An edit sends only what you changed, so it cannot undo someone else's change to another field.
+    const changes = Object.fromEntries(Object.entries(body).filter(([key]) => form[key] !== base[key]));
+
     try {
-      if (editing) await updateTask({ id: task._id, projectId, ...body }).unwrap();
-      else await createTask({ projectId, status: form.status, ...body }).unwrap();
+      if (editing) {
+        if (Object.keys(changes).length) await updateTask({ id: task._id, projectId, ...changes }).unwrap();
+      } else await createTask({ projectId, status: form.status, ...body }).unwrap();
       onClose();
     } catch (err) {
       const { message, fieldErrors } = parseApiError(err);
@@ -129,17 +151,31 @@ export default function TaskModal({ projectId, task, status, members, onClose })
           <TextField label="Due date" name="dueDate" type="date" value={form.dueDate} onChange={set} error={errors.dueDate} />
         </div>
 
+        {removed && !deleting && (
+          <p role="status" className="text-xs text-amber-300">
+            This task was deleted while you had it open.
+          </p>
+        )}
+        {!removed && !updating && clashing.length > 0 && (
+          <p role="status" className="text-xs text-amber-300">
+            This task changed while you were editing ({clashing.map((key) => FIELD_LABELS[key]).join(', ')}). Saving
+            replaces that with yours.{' '}
+            <button type="button" onClick={takeTheirs} className="text-dash-teal hover:underline">
+              Use theirs
+            </button>
+          </p>
+        )}
         {errors.form && <p className="text-xs text-red-400">{errors.form}</p>}
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <ActionButton type="submit" variant="primary" loading={creating || updating} disabled={editing && !dirty}>
+          <ActionButton type="submit" variant="primary" loading={creating || updating} disabled={removed || (editing && !dirty)}>
             {editing ? 'Save changes' : 'Create task'}
           </ActionButton>
           <ActionButton onClick={onClose} disabled={creating || updating || deleting}>
-            Cancel
+            {removed ? 'Close' : 'Cancel'}
           </ActionButton>
 
-          {editing && task.canDelete && (
+          {editing && !removed && task.canDelete && (
             <span className="ml-auto flex gap-2">
               {confirming ? (
                 <>
@@ -161,7 +197,7 @@ export default function TaskModal({ projectId, task, status, members, onClose })
       </form>
 
       {/* Outside the form (forms cannot nest); only existing tasks have a thread. */}
-      {editing && <CommentThread taskId={task._id} members={members} />}
+      {editing && !removed && <CommentThread taskId={task._id} members={members} />}
       </div>
     </div>
   );

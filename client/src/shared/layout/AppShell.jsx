@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { selectAccessToken } from '../../features/auth';
 import { useChatSync } from '../../features/messaging';
 import { connectSocket, disconnectSocket } from '../api/socketService';
+import { useLiveBoards } from '../hooks/useLiveBoards';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 
@@ -26,6 +27,7 @@ export default function AppShell() {
   }, [loggedIn, store]);
 
   useChatSync(); // keeps chat and its unread counts current on every page
+  useLiveBoards(); // and task boards, comments and the dashboard
 
   return (
     <div className="min-h-screen bg-dash-bg font-body text-dash-text">

@@ -37,6 +37,10 @@ const commentEvent = (task, comment, mentionIds) => ({
   mentionIds: mentionIds.map(idOf),
 });
 
+// Tells open task dialogs that a thread changed. Call it after the change is saved.
+const emitChanged = (comment, action) =>
+  eventBus.emit(EVENTS.COMMENT_CHANGED, { workspaceId: idOf(comment.workspace), taskId: idOf(comment.task), action });
+
 const commentNotFound = () => new ApiError(HTTP.NOT_FOUND, ERROR_CODES.NOT_FOUND, 'Comment not found');
 
 // Only the author edits a comment. The author, or a workspace admin/owner (moderation), can delete it.
@@ -89,6 +93,7 @@ export const createComment = async (task, ctx, { text, mentions = [] }) => {
     ...commentEvent(task, created, mentions),
     followerIds: [task.createdBy, ...task.assignees].map(idOf),
   });
+  await emitChanged(created, 'created');
 
   return toComment(await commentsRepository.findCommentByIdWithAuthor(created.id), ctx);
 };
@@ -104,6 +109,7 @@ export const updateComment = async (comment, task, ctx, { text, mentions }) => {
 
   const updated = await commentsRepository.updateComment(comment.id, { text, ...(mentions && { mentions }) });
   if (!updated) throw commentNotFound(); // deleted while editing
+  await emitChanged(updated, 'updated');
 
   // Only people who were not mentioned before hear about it, so fixing a typo does not notify everyone again.
   const before = new Set((comment.mentions ?? []).map(idOf));
@@ -116,7 +122,10 @@ export const updateComment = async (comment, task, ctx, { text, mentions }) => {
 // For the edit route: the task a comment belongs to (null if it was deleted meanwhile).
 export const findTaskOf = (comment) => findTask(comment.task);
 
-export const deleteComment = (comment) => commentsRepository.deleteCommentById(comment.id);
+export const deleteComment = async (comment) => {
+  await commentsRepository.deleteCommentById(comment.id);
+  await emitChanged(comment, 'deleted');
+};
 
 // ---- Clean-up after events from other modules (called by comments.events.js) ----
 
