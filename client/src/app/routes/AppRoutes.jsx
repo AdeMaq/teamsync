@@ -19,7 +19,7 @@ import TeamPage from '../../pages/TeamPage';
 import WorkspaceSettingsPage from '../../pages/WorkspaceSettingsPage';
 import NewWorkspacePage from '../../pages/NewWorkspacePage';
 import ProfilePage from '../../pages/ProfilePage';
-import PlaceholderPage from '../../pages/PlaceholderPage';
+import MessagesPage from '../../pages/MessagesPage';
 import { ROUTES } from './routePaths';
 
 export default function AppRoutes() {
@@ -63,7 +63,7 @@ export default function AppRoutes() {
             <Route path={ROUTES.projects} element={<ProjectsPage />} />
             <Route path={ROUTES.newProject} element={<NewProjectPage />} />
             <Route path={ROUTES.project} element={<ProjectPage />} />
-            <Route path={ROUTES.messages} element={<PlaceholderPage title="Messages" />} />
+            <Route path={ROUTES.messages} element={<MessagesPage />} />
             <Route path={ROUTES.team} element={<TeamPage />} />
             <Route path={ROUTES.settings} element={<WorkspaceSettingsPage />} />
           </Route>

@@ -26,18 +26,29 @@ function Sentence({ notification: n }) {
   const who = <span className="font-semibold text-dash-text">{n.sender?.name ?? 'Someone'}</span>;
   const what = <span className="font-medium text-dash-text">{n.title}</span>;
 
+  const quote = <span className="text-dash-muted">“{n.message}”</span>;
+
   if (n.type === 'task_assigned') return <>{who} assigned you {what}</>;
-  if (n.type === 'mention') {
+  if (n.type === 'message') {
     return (
       <>
-        {who} mentioned you on {what}: <span className="text-dash-muted">“{n.message}”</span>
+        {who} sent you a message: {quote}
+      </>
+    );
+  }
+  if (n.type === 'mention') {
+    // Chat mentions carry the channel; its title is "#name" or "Direct message".
+    const where = !n.meta?.channelId ? <>on {what}</> : n.title.startsWith('#') ? <>in {what}</> : <>in a direct message</>;
+    return (
+      <>
+        {who} mentioned you {where}: {quote}
       </>
     );
   }
   if (n.type === 'comment') {
     return (
       <>
-        {who} commented on {what}: <span className="text-dash-muted">“{n.message}”</span>
+        {who} commented on {what}: {quote}
       </>
     );
   }
@@ -126,7 +137,7 @@ function NotificationPanel({ onOpen }) {
           </p>
         ) : notifications.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-dash-muted">
-            You are all caught up. Assignments, comments and mentions will show up here.
+            You are all caught up. Assignments, comments, messages and mentions will show up here.
           </p>
         ) : (
           <ul className="divide-y divide-dash-border">

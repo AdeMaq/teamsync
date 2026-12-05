@@ -262,6 +262,20 @@ describe('mentions and notifications', () => {
     expect(await Notification.countDocuments({ recipient: ana.user._id })).toBe(0);
   });
 
+  it('reading a conversation clears its notifications, only for the reader', async () => {
+    const { owner, ana, ben, workspace } = await team();
+    const gen = await general(owner.token, workspace._id);
+    const dm = (await openDirect(owner.token, workspace._id, ana.user._id)).body.data.channel;
+    await post(owner.token, gen._id, '@Ana @Ben', { mentions: [ana.user._id, ben.user._id] });
+    await post(owner.token, dm._id, 'and privately');
+
+    await markRead(ana.token, gen._id);
+
+    const unread = (userId) => Notification.find({ recipient: userId, isRead: false }).lean();
+    expect(await unread(ana.user._id)).toMatchObject([{ type: 'message' }]); // the direct one stays until read
+    expect(await unread(ben.user._id)).toHaveLength(1);
+  });
+
   it('does not tell someone outside a direct conversation they were mentioned in it', async () => {
     const { owner, ana, ben, workspace } = await team();
     const dm = (await openDirect(ana.token, workspace._id, ben.user._id)).body.data.channel;

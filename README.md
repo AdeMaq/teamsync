@@ -163,15 +163,15 @@ Indexes are defined in migrations, **not** in the Mongoose schemas, so there is 
 | Workspaces (create, switch, logo, members, invitations, roles, ownership transfer, settings, plan member limits) | Done, backend and client |
 | Projects (create, list with search, filters and paging, edit, delete, lead hand-over) | Done, backend and client |
 | Tasks (create, list, edit, move and reorder across Kanban columns, delete, project task counts & progress) | Done, backend and client (drag-and-drop board with priority/assignee filters, project card progress) |
-| Automated tests (server) | 390 tests: auth, profile, password reset, workspaces, permissions, logo upload, plan limits, projects, tasks, comments, dashboard, notifications, sockets, platform admin and chat |
+| Automated tests (server) | 391 tests: auth, profile, password reset, workspaces, permissions, logo upload, plan limits, projects, tasks, comments, dashboard, notifications, sockets, platform admin and chat |
 | Comments (add, list, edit, delete on tasks) | Done, backend and client (thread in the task dialog) |
 | Dashboard (stats, weekly throughput, activity, project health, workload) | Done, backend and client |
 | Notifications (task assigned, comments, @mentions; list, unread count, mark read, delete) | Done, backend and client (bell in the top bar, @mention picker), pushed live over Socket.IO |
 | Platform admin (stats, users, suspend/reactivate/delete, workspace plans) | Done, backend and client (`/admin`, visible only to platform admins) |
-| Real-time messaging (channels, direct messages, mentions, unread counts, typing) | Backend done (REST + Socket.IO); the Messages screen is next |
+| Real-time messaging (channels, direct messages, mentions, unread counts, typing) | Done, backend and client (Messages screen, live over Socket.IO) |
 | CI, client tests, Dockerfiles for the apps | Not started |
 
-Next up: the Messages screen (client).
+Next up: live board and comment updates, then CI and client tests.
 
 ## Troubleshooting
 
