@@ -128,6 +128,12 @@ export const onChatMessage = async ({ workspaceId, channelId, channelLabel, mess
   await notify({ ...common, recipients: directRecipientIds.filter((id) => !mentioned.has(id)), type: 'message' });
 };
 
+// Reading a conversation also clears its notifications.
+export const onChannelRead = async ({ userId, channelId }) => {
+  const result = await notificationsRepository.markReadByMeta(userId, 'channelId', channelId);
+  if (result.modifiedCount) await changed(userId);
+};
+
 // ---- Clean-up after events from other modules ----
 
 export const handleWorkspaceDeleted = (workspaceId) => notificationsRepository.deleteByWorkspace(workspaceId);

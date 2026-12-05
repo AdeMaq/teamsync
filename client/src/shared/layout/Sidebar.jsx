@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { isPlatformAdmin } from '../../features/admin';
 import { selectCurrentUser } from '../../features/auth';
+import { useUnreadMessageCount } from '../../features/messaging';
 import { WorkspaceSwitcher } from '../../features/workspaces';
 import { ROUTES } from '../../app/routes/routePaths';
 import { assetUrl } from '../utils/assetUrl';
@@ -20,6 +21,7 @@ const linkClass = ({ isActive }) =>
 // closes on navigation or backdrop click.
 export default function Sidebar({ open, onClose }) {
   const user = useSelector(selectCurrentUser);
+  const unreadMessages = useUnreadMessageCount();
 
   return (
     <>
@@ -54,6 +56,14 @@ export default function Sidebar({ open, onClose }) {
             <NavLink key={to} to={to} className={linkClass}>
               <Icon size={16} />
               {label}
+              {to === ROUTES.messages && unreadMessages > 0 && (
+                <span
+                  className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-dash-teal px-1.5 text-[11px] font-bold text-dash-bg"
+                  aria-label={`${unreadMessages} unread`}
+                >
+                  {unreadMessages > 99 ? '99+' : unreadMessages}
+                </span>
+              )}
             </NavLink>
           ))}
 

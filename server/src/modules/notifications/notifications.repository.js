@@ -28,6 +28,9 @@ export const markRead = (id, recipientId) =>
 export const markAllRead = (recipientId) =>
   Notification.updateMany({ recipient: recipientId, isRead: false }, { $set: { isRead: true } });
 
+export const markReadByMeta = (recipientId, key, value) =>
+  Notification.updateMany({ recipient: recipientId, isRead: false, [`meta.${key}`]: String(value) }, { $set: { isRead: true } });
+
 export const deleteOne = (id, recipientId) => Notification.deleteOne({ _id: id, recipient: recipientId });
 
 // ---- Cleanup after other modules' events ----

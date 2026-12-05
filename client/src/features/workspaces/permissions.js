@@ -9,6 +9,7 @@ const REQUIRED_ROLE = {
   'workspace:transfer': 'owner',
   'members:invite': 'admin',
   'members:manage': 'admin',
+  'message:delete': 'admin', // someone else's chat message (your own you can always delete)
 };
 
 export const can = (role, action) => (ROLE_RANK[role] ?? 0) >= ROLE_RANK[REQUIRED_ROLE[action]];

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import Avatar from '../../../shared/ui/Avatar';
 import { parseApiError } from '../../../shared/api/errors';
 import { assetUrl } from '../../../shared/utils/assetUrl';
+import { splitMentions } from '../../../shared/utils/mentions';
 import { useDeleteCommentMutation, useEditCommentMutation } from '../api/commentApi';
-import { splitMentions } from '../utils';
 import CommentForm from './CommentForm';
 
 const timeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });

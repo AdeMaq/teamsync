@@ -1,3 +1,6 @@
+// "@Name" mentions, used by comments and chat. `members` is the workspace member list:
+// [{ user: { _id, name, avatar } }].
+
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const nameOf = (members, id) => members.find((m) => m.user?._id === id)?.user.name;
@@ -10,7 +13,7 @@ export const mentionsInText = (text, pickedIds, members) =>
     return name && text.includes(`@${name}`);
   });
 
-// Splits a comment into plain text and "@Name" parts for the people it mentions:
+// Splits a text into plain and "@Name" parts for the people it mentions:
 // [{ text, mention: boolean }]. Longest names first, so "@Ana Lopez" wins over "@Ana".
 export const splitMentions = (text, mentionIds, members) => {
   const names = mentionIds

@@ -264,8 +264,10 @@ export const sendMessage = async (channel, ctx, { content, mentions = [] }) => {
   ]);
 
   const message = await messagesRepository.findMessageByIdWithSender(created._id);
-  await eventBus.emit(EVENTS.MESSAGE_CREATED, { recipients: await audienceOf(channel), message: toMessage(message) });
+  // Notifications first: someone with the channel open marks it read as soon as the push arrives, and that
+  // has to find their notification to clear it.
   await notifyAbout(channel, message, mentionIds, { includeDirect: true });
+  await eventBus.emit(EVENTS.MESSAGE_CREATED, { recipients: await audienceOf(channel), message: toMessage(message) });
   return toMessage(message, ctx);
 };
 
