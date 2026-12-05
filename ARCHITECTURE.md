@@ -388,5 +388,13 @@ Rules:
 - **Checked:** lint, build, and a two-user headless Chrome run against a throwaway database (sending, live delivery, typing, mentions, edit/delete, channels, direct messages, notification links, paging and scroll position, phone layout). That script is not part of the repo; there are still no client tests.
 - **Not done:** attachments, reactions, threads, search, muting; a toast or sound for new messages; unread counts for workspaces other than the active one. The client's JavaScript bundle is now just over 500 kB (Vite warns): lazy-loading routes would fix it.
 
+### 2026-12-05 - Live task boards and comments
+- **Server:** the tasks and comments services emit `TASK_CHANGED` / `COMMENT_CHANGED` after saving; `sockets/board.gateway.js` sends `board:tasks { workspaceId, projectId, taskId, action }` and `board:comments { workspaceId, taskId, action }` to the workspace's current members. Ids only: screens reload through the API, which checks access. A failed push is logged and does not fail the request.
+- **Client:** `shared/hooks/useLiveBoards.js` (mounted by `AppShell`) invalidates the `Tasks`, `Comments` and `Dashboard` cache tags on a push and after a reconnect. No new polling: without a connection the screens behave as before.
+- **Task dialog:** it now follows the live task. Fields you have not touched take others' changes; fields you changed keep your text, with a warning and "Use theirs" when the same one changed (`mergeEdits` in `features/tasks/utils.js`). Saving sends only the fields you changed (before, it sent all of them and could undo someone else's edit). A task deleted while open keeps the dialog, with a notice and saving off.
+- **Board:** a card moved or deleted by someone else while you are dragging it ends the drag.
+- **Tests:** 3 push tests in `sockets.test.js` (394 passing); lint, build, and a two-user headless Chrome run against a throwaway database.
+- **Not done:** live updates for projects themselves (created, renamed, deleted), members and workspace settings; showing who else is viewing a task. A comment edit left open still saves over a newer edit from another tab of the same author.
+
 ### Known issues carried over
 - Client has both `tailwindcss@3` and `@tailwindcss/vite@4` installed; only v3 is used.

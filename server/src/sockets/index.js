@@ -2,6 +2,7 @@ import { Server } from 'socket.io';
 import { env } from '../config/env.js';
 import logger from '../config/logger.js';
 import { verifyAccessToken } from '../core/utils/generateToken.js';
+import { registerBoardGateway } from './board.gateway.js';
 import { registerChatGateway } from './chat.gateway.js';
 import { registerNotificationGateway } from './notification.gateway.js';
 
@@ -30,7 +31,7 @@ export function initSockets(httpServer) {
     logger.debug(`socket connected: user ${socket.data.userId}`);
   });
 
-  const detach = [registerNotificationGateway(io), registerChatGateway(io)].flat();
+  const detach = [registerNotificationGateway(io), registerChatGateway(io), registerBoardGateway(io)].flat();
 
   const close = async () => {
     detach.forEach((off) => off());

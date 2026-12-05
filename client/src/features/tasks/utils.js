@@ -23,3 +23,17 @@ export const formatDue = (value) => (value ? formatter.format(new Date(value)) :
 // Overdue = a calendar day before today (due dates are stored at midnight UTC) on a task that is not done.
 export const isOverdue = (task) =>
   Boolean(task.dueDate) && task.status !== 'done' && toDateInput(task.dueDate) < new Date().toISOString().slice(0, 10);
+
+// Folds a newer saved version of a task into a half-edited form. `base` is what the form was filled from,
+// `latest` what is saved now. Fields you have not touched take the new value; fields you changed keep yours,
+// and are listed in `conflicts` when the same one was changed to something else.
+export const mergeEdits = (base, form, latest) => {
+  const merged = { ...form };
+  const conflicts = [];
+  for (const key of Object.keys(latest)) {
+    if (latest[key] === base[key]) continue;
+    if (form[key] === base[key]) merged[key] = latest[key];
+    else if (form[key] !== latest[key]) conflicts.push(key);
+  }
+  return { form: merged, conflicts };
+};
