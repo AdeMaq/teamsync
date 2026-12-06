@@ -396,5 +396,12 @@ Rules:
 - **Tests:** 3 push tests in `sockets.test.js` (394 passing); lint, build, and a two-user headless Chrome run against a throwaway database.
 - **Not done:** live updates for projects themselves (created, renamed, deleted), members and workspace settings; showing who else is viewing a task. A comment edit left open still saves over a newer edit from another tab of the same author.
 
+### 2026-12-06 - CI (GitHub Actions)
+- **Workflow:** `.github/workflows/ci.yml`, on every pull request and every push to `main`. Two parallel jobs on Ubuntu with Node 24: **Server tests** (`npm ci`, `npm test`, against a `mongo:7` service container, the same version as `server/docker-compose.yml`) and **Client lint and build** (`npm ci`, `npm run lint`, `npm run build`). npm downloads are cached per lockfile. A newer push to the same branch cancels the older run. The workflow can only read the code (`permissions: contents: read`).
+- **No secrets or `.env` needed:** the tests set their own secrets and use the `teamsync_test` database (`src/tests/env.setup.js`), and apply the real migrations themselves, so a broken migration fails CI too.
+- **Checked on Linux before pushing:** the same commands in a clean `node:24` container (no `.env`, fresh install), since developers work on Windows and GitHub runs Linux (file name capitalisation in imports is the usual difference).
+- **Not included:** linting the server (ESLint is installed there but has no configuration), deployment, a coverage report. The two existing client lint warnings do not fail the build.
+- **To make it block merging:** GitHub > Settings > Branches > add a rule for `main` that requires the "Server tests" and "Client lint and build" checks. That setting lives on GitHub, not in the repo.
+
 ### Known issues carried over
 - Client has both `tailwindcss@3` and `@tailwindcss/vite@4` installed; only v3 is used.
