@@ -170,9 +170,10 @@ Indexes are defined in migrations, **not** in the Mongoose schemas, so there is 
 | Platform admin (stats, users, suspend/reactivate/delete, workspace plans) | Done, backend and client (`/admin`, visible only to platform admins) |
 | Real-time messaging (channels, direct messages, mentions, unread counts, typing) | Done, backend and client (Messages screen, live over Socket.IO) |
 | Live updates (task boards, comments, dashboard follow other people's changes) | Done, backend and client |
-| CI, client tests, Dockerfiles for the apps | Not started |
+| CI (GitHub Actions: server tests, client lint and build on every pull request) | Done (`.github/workflows/ci.yml`) |
+| Client tests, Dockerfiles for the apps | Not started |
 
-Next up: CI (GitHub Actions), then client tests and Dockerfiles.
+Next up: client tests, then Dockerfiles for deployment.
 
 ## Troubleshooting
 
