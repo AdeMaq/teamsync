@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { escapeRegex } from '../../core/utils/escapeRegex.js';
 import Task from './tasks.model.js';
 
 // Only these fields of a person are ever loaded for display.
@@ -77,6 +78,14 @@ export const recentTasks = (workspaceId, limit) =>
 
 export const titlesOf = (workspaceId, taskIds) =>
   Task.find({ workspace: workspaceId, _id: { $in: taskIds } }).select('title project').lean();
+
+// Tasks whose title contains `q`, most recently updated first. Always limited to one workspace.
+export const searchByTitle = (workspaceId, q, limit) =>
+  Task.find({ workspace: workspaceId, title: { $regex: escapeRegex(q), $options: 'i' } })
+    .sort({ updatedAt: -1, _id: 1 })
+    .limit(limit)
+    .select('title status priority project')
+    .lean();
 
 export const countAllTasks = (filter = {}) => Task.countDocuments(filter);
 

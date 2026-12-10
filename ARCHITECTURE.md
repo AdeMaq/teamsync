@@ -403,5 +403,12 @@ Rules:
 - **Not included:** linting the server (ESLint is installed there but has no configuration), deployment, a coverage report. The two existing client lint warnings do not fail the build.
 - **To make it block merging:** GitHub > Settings > Branches > add a rule for `main` that requires the "Server tests" and "Client lint and build" checks. That setting lives on GitHub, not in the repo.
 
+### 2026-12-09 - Search
+- **Server (search module):** `GET /workspaces/:workspaceId/search?q=` (any member; `q` is 2 to 100 characters). Returns up to 6 each of `projects` (name), `tasks` (title, with their project's name) and `people` (member names), matched anywhere in the text, any letter case, most recently changed first (people: names that start with the text first). The text is matched literally, never as a pattern. You never appear in your own `people`, and member profiles carry no email. The module owns no data: like the dashboard it asks the projects, tasks and workspaces modules through their `index.js` (`searchProjects`, `projectNamesOf`, `searchTasks`, `getMemberProfiles`). Matching is a case-insensitive substring search inside one workspace (no text index): fine at the current limits (500 tasks per project), to be revisited if a workspace grows far beyond that.
+- **Client (`features/search`):** `SearchBox` replaces the static box in the top bar. It waits 250 ms after typing, groups results, and is keyboard-driven (arrows, Enter, Escape; "/" focuses it from anywhere outside a text field). A project opens its page, a task opens its board with the task dialog, a person opens a direct message with them (`openDirect`). Below 768px it is an icon that opens the box over the top bar.
+- **Also:** the Dashboard subtitle "Sprint 14 · Aug 1 – Aug 14" (a made-up label) is now "Your workspace at a glance".
+- **Tests:** `tests/integration/search.test.js` (8: all three kinds and letter case, yourself and ordering, literal text, the per-kind limit, workspace isolation, members only, input limits, deleted things); lint, build, and a two-user headless Chrome run against a throwaway database (30 checks, including the phone layout).
+- **Not done:** channels and messages are not searched (messages would need a text index), results are not highlighted, no "see all results" page, recent searches.
+
 ### Known issues carried over
 - Client has both `tailwindcss@3` and `@tailwindcss/vite@4` installed; only v3 is used.

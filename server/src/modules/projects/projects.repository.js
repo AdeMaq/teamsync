@@ -43,6 +43,17 @@ export const listLiveProjects = (workspaceId) =>
     .select('name color status endDate')
     .lean();
 
+// Projects whose name contains `q`, most recently updated first. Always limited to one workspace.
+export const searchByName = (workspaceId, q, limit) =>
+  Project.find({ workspace: workspaceId, name: { $regex: escapeRegex(q), $options: 'i' } })
+    .sort({ updatedAt: -1, _id: 1 })
+    .limit(limit)
+    .select('name color status')
+    .lean();
+
+export const namesOf = (workspaceId, projectIds) =>
+  Project.find({ workspace: workspaceId, _id: { $in: projectIds } }).select('name color').lean();
+
 export const countAllProjects = () => Project.estimatedDocumentCount();
 
 export const updateProjectById = (id, data) =>

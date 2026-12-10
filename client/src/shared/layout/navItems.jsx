@@ -2,9 +2,8 @@ import { ROUTES } from '../../app/routes/routePaths';
 import { ChatIcon, FolderIcon, GridIcon, SettingsIcon, ShieldIcon, UsersIcon } from '../ui/icons';
 
 // The sidebar links, and the single source for the top bar title/subtitle.
-// The Dashboard subtitle is a static sprint label until sprints exist in the backend.
 export const NAV_ITEMS = [
-  { to: ROUTES.dashboard, label: 'Dashboard', icon: GridIcon, subtitle: 'Sprint 14 · Aug 1 – Aug 14' },
+  { to: ROUTES.dashboard, label: 'Dashboard', icon: GridIcon, subtitle: 'Your workspace at a glance' },
   { to: ROUTES.projects, label: 'Projects', icon: FolderIcon, subtitle: 'Everything your team is building' },
   { to: ROUTES.messages, label: 'Messages', icon: ChatIcon, subtitle: 'Channels and direct conversations' },
   { to: ROUTES.team, label: 'Team', icon: UsersIcon, subtitle: 'Members and invitations' },

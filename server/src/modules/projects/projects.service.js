@@ -59,6 +59,21 @@ const assertDateOrder = (startDate, endDate) => {
 
 export const findProject = (id) => projectsRepository.findProjectById(id);
 
+// For search (through projects/index.js): projects whose name contains `q`.
+export const searchProjects = async (workspaceId, q, limit) =>
+  (await projectsRepository.searchByName(workspaceId, q, limit)).map((p) => ({
+    _id: String(p._id),
+    name: p.name,
+    color: p.color,
+    status: p.status,
+  }));
+
+// For search: { [projectId]: { name, color } } for the given projects of a workspace.
+export const projectNamesOf = async (workspaceId, projectIds) => {
+  const rows = projectIds.length ? await projectsRepository.namesOf(workspaceId, projectIds) : [];
+  return Object.fromEntries(rows.map((p) => [String(p._id), { name: p.name, color: p.color }]));
+};
+
 // For the dashboard (through projects/index.js): the workspace's projects that are not archived.
 export const listLiveProjects = async (workspaceId) =>
   (await projectsRepository.listLiveProjects(workspaceId)).map((p) => ({

@@ -6,6 +6,7 @@ import { projectsRouter, workspaceProjectsRouter } from '../modules/projects/ind
 import { projectTasksRouter, tasksRouter, workspaceTaskCountsRouter } from '../modules/tasks/index.js';
 import { commentsRouter, taskCommentsRouter } from '../modules/comments/index.js';
 import { dashboardRouter } from '../modules/dashboard/index.js';
+import { searchRouter } from '../modules/search/index.js';
 import { notificationsRouter } from '../modules/notifications/index.js';
 import { channelsRouter, messagesRouter, workspaceChannelsRouter, workspaceDirectRouter } from '../modules/messages/index.js';
 import { workspacesRoutes } from '../modules/workspaces/index.js';
@@ -19,6 +20,7 @@ router.use('/users', usersRoutes);
 router.use('/workspaces/:workspaceId/projects', workspaceProjectsRouter);
 router.use('/workspaces/:workspaceId/task-counts', workspaceTaskCountsRouter);
 router.use('/workspaces/:workspaceId/dashboard', dashboardRouter);
+router.use('/workspaces/:workspaceId/search', searchRouter);
 router.use('/workspaces/:workspaceId/channels', workspaceChannelsRouter);
 router.use('/workspaces/:workspaceId/direct', workspaceDirectRouter);
 router.use('/workspaces', workspacesRoutes);

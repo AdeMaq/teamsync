@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { NotificationBell } from '../../features/notifications';
-import { MenuIcon, SearchIcon } from '../ui/icons';
+import { SearchBox } from '../../features/search';
+import { MenuIcon } from '../ui/icons';
 import { findNavItem } from './navItems';
 
 const iconButton =
@@ -8,7 +9,6 @@ const iconButton =
   'transition-colors hover:border-[#2F3A5C] hover:text-dash-text';
 
 // App top bar: page title + subtitle on the left, search and notifications on the right.
-// The search box is static until search is built.
 export default function Navbar({ onMenuClick }) {
   const { pathname } = useLocation();
   const page = findNavItem(pathname);
@@ -26,20 +26,7 @@ export default function Navbar({ onMenuClick }) {
       </div>
 
       <div className="flex items-center gap-3">
-        {/* Under 768px the search box collapses to an icon button */}
-        <button type="button" className={`${iconButton} w-9 md:hidden`} aria-label="Search">
-          <SearchIcon size={16} />
-        </button>
-        <label className="relative hidden md:block">
-          <span className="sr-only">Search</span>
-          <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-dash-muted" />
-          <input
-            type="search"
-            placeholder="Search tasks, people…"
-            className="h-9 w-[190px] rounded-xl border border-dash-border bg-dash-card pl-9 pr-3 text-sm text-dash-text
-              outline-none transition-colors placeholder:text-dash-muted focus:border-dash-teal/60"
-          />
-        </label>
+        <SearchBox />
 
         <NotificationBell />
       </div>

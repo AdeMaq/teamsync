@@ -211,6 +211,16 @@ export const dashboardNumbers = async (workspaceId, now = new Date()) => {
   };
 };
 
+// For search (through tasks/index.js): tasks whose title contains `q`.
+export const searchTasks = async (workspaceId, q, limit) =>
+  (await tasksRepository.searchByTitle(workspaceId, q, limit)).map((t) => ({
+    _id: String(t._id),
+    title: t.title,
+    status: t.status,
+    priority: t.priority,
+    projectId: String(t.project),
+  }));
+
 // { [taskId]: { title, projectId } } for the given tasks of a workspace.
 export const taskTitles = async (workspaceId, taskIds) => {
   const rows = taskIds.length ? await tasksRepository.titlesOf(workspaceId, taskIds) : [];
